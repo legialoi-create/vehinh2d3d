@@ -1,12 +1,29 @@
 <!DOCTYPE html>
-<html lang="vi" class="h-full bg-slate-950 text-slate-100">
+<html lang="vi" class="h-full bg-slate-50 text-slate-800">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vẽ Hình Học AI 3D - Google Gemini & Three.js</title>
 
+  <!-- Google Fonts: Plus Jakarta Sans (Vietnamese-ready UI) & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
 
   <!-- FontAwesome Icons CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -103,46 +120,46 @@
          0 0 5px rgba(255, 255, 255, 0.98);
     }
 
-    /* Scrollbar styling */
+    /* Scrollbar styling - clean daylight neutral */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.6);
+      background: #f1f5f9;
     }
     ::-webkit-scrollbar-thumb {
-      background: rgba(51, 65, 85, 0.8);
-      border-radius: 3px;
+      background: #cbd5e1;
+      border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: rgba(71, 85, 105, 1);
+      background: #94a3b8;
     }
   </style>
 </head>
-<body class="h-full flex flex-col font-sans overflow-hidden bg-slate-950 text-slate-100">
+<body class="h-full flex flex-col font-sans overflow-hidden bg-slate-50 text-slate-800 antialiased">
 
   <!-- ==================== HEADER BAR ==================== -->
-  <header class="h-14 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between shrink-0 z-20">
+  <header class="min-h-[60px] bg-white border-b border-slate-200/90 px-4 py-2.5 flex items-center justify-between shrink-0 z-20 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
     <div class="flex items-center space-x-3">
-      <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-blue-600 to-amber-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
-        <i class="fa-solid fa-shapes text-slate-950 text-lg"></i>
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-blue-500 to-sky-400 flex items-center justify-center shadow-md shadow-blue-500/20 ring-1 ring-blue-600/10">
+        <i class="fa-solid fa-shapes text-white text-base"></i>
       </div>
       <div>
-        <h1 class="font-bold text-base tracking-wide text-slate-100 flex items-center gap-2">
+        <h1 class="font-extrabold text-[15px] tracking-tight text-slate-900 flex items-center gap-2">
           Vẽ Hình Học Toán Học AI 3D
-          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80">
             Gemini & Three.js
           </span>
         </h1>
-        <p class="text-xs text-slate-400 hidden sm:block">Dựng mô hình toán 2D/3D tự động từ lời văn đề bài</p>
+        <p class="text-[11px] text-slate-500 hidden sm:block">Dựng mô hình toán 2D/3D trực quan tự động từ lời văn đề bài</p>
       </div>
     </div>
 
     <!-- Status indicator -->
     <div class="flex items-center space-x-3 text-xs">
-      <div id="statusBadge" class="flex items-center space-x-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      <div id="statusBadge" class="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-700 font-medium shadow-[0_1px_2px_rgba(16,185,129,0.06)]">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
         <span id="statusText">Sẵn sàng nhận đề bài</span>
       </div>
     </div>
@@ -152,20 +169,22 @@
   <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
 
     <!-- LEFT COLUMN: INPUT & CONTROL PANEL -->
-    <div class="w-full lg:w-[420px] bg-slate-900/95 border-r border-slate-800 flex flex-col shrink-0 h-full overflow-y-auto z-10">
-      <div class="p-4 space-y-4">
+    <div class="w-full lg:w-[428px] bg-slate-50/90 border-r border-slate-200/90 flex flex-col shrink-0 h-full overflow-y-auto z-10">
+      <div class="p-4 space-y-3.5">
 
         <!-- 1. TỰ ĐỘNG DÒ & CẬP NHẬT PHIÊN BẢN GEMINI MIỄN PHÍ -->
-        <div class="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800/80 space-y-2.5">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-              <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
+            <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600">
+                <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+              </span>
               Gemini AI Miễn Phí (Tự động)
             </span>
             <button
               type="button"
               id="refreshGeminiModelsBtn"
-              class="text-[11px] px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-sky-400 hover:text-sky-300 transition flex items-center gap-1.5"
+              class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/90 text-sky-700 hover:text-sky-800 transition flex items-center gap-1.5"
               title="Dò lại phiên bản Gemini miễn phí mới nhất từ Google"
             >
               <i id="refreshGeminiIcon" class="fa-solid fa-rotate text-[10px]"></i>
@@ -173,19 +192,19 @@
             </button>
           </div>
 
-          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 space-y-2">
+          <div class="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   Phiên bản đang dùng
                 </div>
-                <div id="activeGeminiModelName" class="text-xs font-mono font-bold text-emerald-400 truncate">
+                <div id="activeGeminiModelName" class="text-xs font-mono font-semibold text-emerald-700 truncate">
                   Đang dò phiên bản mới nhất...
                 </div>
               </div>
               <span
                 id="activeGeminiModelBadge"
-                class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30"
+                class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200"
               >
                 Miễn phí
               </span>
@@ -195,36 +214,38 @@
               <select
                 id="geminiModelSelect"
                 aria-label="Danh sách phiên bản Gemini miễn phí đã dò"
-                class="w-full bg-slate-950 border border-slate-700/90 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-sky-500 transition"
+                class="w-full bg-white border border-slate-200 hover:border-blue-300 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition"
               >
                 <option value="">Đang tải danh sách từ Google...</option>
               </select>
             </div>
 
-            <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+            <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
               <input
                 type="checkbox"
                 id="autoUpdateGeminiToggle"
                 checked
-                class="w-3.5 h-3.5 rounded accent-emerald-500 cursor-pointer"
+                class="w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer"
               />
               <span>Tự động cập nhật bản miễn phí mới nhất (5 ngày/lần)</span>
             </label>
           </div>
 
-          <div id="geminiDiscoverySummary" class="text-[11px] text-slate-400 leading-relaxed">
+          <div id="geminiDiscoverySummary" class="text-[11px] text-slate-500 leading-relaxed">
             Đang quét API Google để tìm bản Gemini miễn phí mới nhất (hỗ trợ cả tên phiên bản mới)...
           </div>
         </div>
 
         <!-- 2. MATH PROBLEM TEXTAREA -->
-        <div class="space-y-2">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-2.5">
           <div class="flex items-center justify-between">
-            <label for="promptInput" class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <i class="fa-solid fa-pen-nib text-blue-400"></i>
+            <label for="promptInput" class="text-xs font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-blue-50 border border-blue-200/80 flex items-center justify-center text-blue-600">
+                <i class="fa-solid fa-pen-nib text-[11px]"></i>
+              </span>
               Đề bài toán hình học
             </label>
-            <button id="clearPromptBtn" class="text-[11px] text-slate-400 hover:text-slate-200 transition">
+            <button id="clearPromptBtn" class="text-[11px] font-medium px-2 py-0.5 rounded-md text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
               <i class="fa-solid fa-trash-can mr-1"></i>Xóa
             </button>
           </div>
@@ -232,33 +253,33 @@
             id="promptInput"
             rows="5"
             placeholder="Nhập đề toán, nhấn Ctrl+V dán ảnh, hoặc tải lên Ảnh / Word / PDF ở bên dưới để AI đọc đề và vẽ hình..."
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition resize-y leading-relaxed"
+            class="w-full bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition resize-y leading-relaxed"
           ></textarea>
           <!-- Xem trước tệp đề bài đã tải lên hoặc dán (Ảnh, Word, PDF) -->
-          <div id="pastedImagePreviewBox" class="hidden rounded-xl border border-sky-500/40 bg-slate-950/90 p-2 flex items-center gap-2.5">
+          <div id="pastedImagePreviewBox" class="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-2 flex items-center gap-2.5">
             <img
               id="pastedImageThumb"
               src=""
               alt="Ảnh đề toán đã tải lên"
-              class="w-14 h-14 object-cover rounded-lg border border-slate-700 bg-slate-900 shrink-0 hidden"
+              class="w-14 h-14 object-cover rounded-lg border border-sky-200 bg-white shrink-0 hidden"
             />
             <div
               id="uploadedFileIconBox"
-              class="w-11 h-11 rounded-lg border border-slate-700 bg-slate-900 shrink-0 hidden flex items-center justify-center text-lg"
+              class="w-11 h-11 rounded-lg border border-sky-200 bg-white shrink-0 hidden flex items-center justify-center text-lg shadow-sm"
             >
-              <i id="uploadedFileIcon" class="fa-solid fa-file text-sky-400"></i>
+              <i id="uploadedFileIcon" class="fa-solid fa-file text-sky-600"></i>
             </div>
             <div class="min-w-0 flex-1 space-y-0.5">
-              <div id="pastedAttachmentTitle" class="text-[11px] font-semibold text-sky-300 flex items-center gap-1.5 truncate">
+              <div id="pastedAttachmentTitle" class="text-[11px] font-semibold text-sky-800 flex items-center gap-1.5 truncate">
                 <i class="fa-solid fa-paperclip text-[10px]"></i>
                 <span>Đã đính kèm đề toán</span>
               </div>
-              <div id="pastedImageMeta" class="text-[10px] text-slate-400 truncate">Sẵn sàng phân tích bằng AI để vẽ hình</div>
+              <div id="pastedImageMeta" class="text-[10px] text-slate-600 truncate">Sẵn sàng phân tích bằng AI để vẽ hình</div>
             </div>
             <button
               type="button"
               id="removePastedImageBtn"
-              class="shrink-0 px-2 py-1 rounded-lg bg-slate-900 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/40 text-[10px] text-slate-300 hover:text-rose-300 transition"
+              class="shrink-0 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-[10px] font-medium text-slate-600 hover:text-rose-700 transition"
               title="Gỡ tệp đã tải lên"
             >
               <i class="fa-solid fa-xmark mr-1"></i>Xóa tệp
@@ -272,28 +293,28 @@
             <button
               type="button"
               id="btnUploadImage"
-              class="py-2 px-2 rounded-lg bg-slate-950/90 hover:bg-sky-500/15 border border-slate-800 hover:border-sky-500/40 text-sky-300 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
+              class="py-2 px-2 rounded-xl bg-sky-50/80 hover:bg-sky-100 border border-sky-200/80 hover:border-sky-300 text-sky-700 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
               title="Tải ảnh đề bài / hình vẽ từ máy lên để AI vẽ hình (hoặc Ctrl+V)"
             >
-              <i class="fa-solid fa-image text-sky-400"></i>
+              <i class="fa-solid fa-image text-sky-600"></i>
               <span>Tải ảnh lên</span>
             </button>
             <button
               type="button"
               id="btnUploadWord"
-              class="py-2 px-2 rounded-lg bg-slate-950/90 hover:bg-blue-500/15 border border-slate-800 hover:border-blue-500/40 text-blue-300 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
+              class="py-2 px-2 rounded-xl bg-blue-50/80 hover:bg-blue-100 border border-blue-200/80 hover:border-blue-300 text-blue-700 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
               title="Tải file Word (.docx) chứa đề toán lên để AI đọc và vẽ hình"
             >
-              <i class="fa-solid fa-file-word text-blue-400"></i>
+              <i class="fa-solid fa-file-word text-blue-600"></i>
               <span>Tải Word lên</span>
             </button>
             <button
               type="button"
               id="btnUploadPDF"
-              class="py-2 px-2 rounded-lg bg-slate-950/90 hover:bg-rose-500/15 border border-slate-800 hover:border-rose-500/40 text-rose-300 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
+              class="py-2 px-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 border border-rose-200/80 hover:border-rose-300 text-rose-700 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
               title="Tải file PDF (.pdf) chứa đề toán lên để AI đọc và vẽ hình"
             >
-              <i class="fa-solid fa-file-pdf text-rose-400"></i>
+              <i class="fa-solid fa-file-pdf text-rose-600"></i>
               <span>Tải PDF lên</span>
             </button>
           </div>
@@ -302,77 +323,77 @@
         <!-- 3. GENERATE BUTTON -->
         <button
           id="generateBtn"
-          class="w-full py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] text-white shadow-lg shadow-blue-600/25 flex items-center justify-center space-x-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-blue-600 via-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] text-white shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/25 flex items-center justify-center space-x-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <i class="fa-solid fa-play" id="generateIcon"></i>
           <span id="generateBtnText">Tạo Hình Đồ Họa</span>
-          <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded font-mono font-normal">Ctrl+Enter</span>
+          <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-md font-mono font-medium">Ctrl+Enter</span>
         </button>
 
         <!-- 4. QUICK EXAMPLE PRESETS -->
-        <div class="space-y-2">
-          <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-            <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-2">
+          <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
             Mẫu đề toán nhanh
           </div>
           <div class="grid grid-cols-1 gap-1.5">
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="0">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="0">
               <span class="truncate">📐 Hình chóp S.ABCD (đáy vuông, SA ⊥ đáy)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="1">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="1">
               <span class="truncate">🧊 Hình lập phương ABCD.A'B'C'D'</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="2">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="2">
               <span class="truncate">🔺 Hình lăng trụ đứng tam giác ABC.A'B'C'</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="3">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="3">
               <span class="truncate">💎 Tứ diện đều S.ABC</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="4">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="4">
               <span class="truncate">📐 Tam giác ABC có đường cao AH, trung tuyến AM (2D)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="5">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="5">
               <span class="truncate">🔴 Hình nón tròn xoay 3D (thiết diện qua trục)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="6">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="6">
               <span class="truncate">🛢️ Hình trụ tròn xoay 3D (hai đáy O, O')</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="7">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="7">
               <span class="truncate">🌐 Hình cầu 3D (mặt phẳng cắt tạo đường tròn)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="8">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="8">
               <span class="truncate">⏳ Hình nón cụt tròn xoay 3D (đáy R1, R2)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="9">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="9">
               <span class="truncate">🌓 Nửa hình cầu 3D (Bán cầu bán kính R)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
-            <button class="preset-btn text-left p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:bg-slate-800/60 hover:border-slate-700 text-xs text-slate-300 transition flex items-center justify-between group" data-preset="10">
+            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="10">
               <span class="truncate">✨ Tam giác cân ABC có phân giác AD (ký hiệu giả thiết 2D)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-blue-400"></i>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
             </button>
           </div>
         </div>
 
         <!-- 5. ERROR & LOG CONSOLE -->
-        <div class="border border-slate-800 rounded-xl bg-slate-950/90 overflow-hidden">
-          <div class="px-3 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
-            <span class="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
-              <i class="fa-solid fa-terminal text-emerald-400"></i>
+        <div class="border border-slate-200/90 rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+              <i class="fa-solid fa-terminal text-emerald-600"></i>
               Nhật ký xử lý AI & Lỗi (Console)
             </span>
-            <button id="clearLogBtn" class="text-[10px] text-slate-500 hover:text-slate-300">Xóa log</button>
+            <button id="clearLogBtn" class="text-[10px] font-medium px-2 py-0.5 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition">Xóa log</button>
           </div>
-          <div id="consoleLog" class="p-3 text-[11px] font-mono leading-relaxed space-y-1 max-h-48 overflow-y-auto text-slate-400">
+          <div id="consoleLog" class="p-3 text-[11px] font-mono leading-relaxed space-y-1 max-h-48 overflow-y-auto bg-white text-slate-700">
             <div class="text-slate-500">[Hệ thống]: Khởi tạo xong. Sẵn sàng phân tích đề toán...</div>
           </div>
         </div>
@@ -381,67 +402,67 @@
     </div>
 
     <!-- RIGHT COLUMN: THREE.JS CANVAS & GRAPHICS DISPLAY -->
-    <div class="flex-1 bg-slate-950 relative flex flex-col h-full min-h-[400px]">
+    <div class="flex-1 bg-white relative flex flex-col h-full min-h-[400px]">
 
       <!-- Floating Toolbar on Canvas -->
       <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
 
         <!-- Dimension Indicator -->
-        <div class="pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-800 px-3 py-1.5 rounded-xl shadow-lg flex items-center space-x-2">
-          <span class="text-xs font-bold text-slate-300" id="dimBadge">3D View</span>
-          <span class="text-[11px] text-slate-500" id="titleBadge">Chưa có hình</span>
+        <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 px-3 py-1.5 rounded-2xl shadow-md shadow-slate-900/5 flex items-center space-x-2">
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80" id="dimBadge">3D View</span>
+          <span class="text-xs font-medium text-slate-600 max-w-[260px] truncate" id="titleBadge">Chưa có hình</span>
         </div>
 
         <!-- Controls toolbar -->
-        <div class="pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-800 p-1 rounded-xl shadow-lg flex items-center space-x-1">
-          <button id="btnResetCam" class="p-2 hover:bg-slate-800 rounded-lg text-slate-300 text-xs transition" title="Đặt lại Camera">
-            <i class="fa-solid fa-arrows-to-dot mr-1"></i>Reset
+        <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 rounded-2xl shadow-md shadow-slate-900/5 flex flex-wrap items-center gap-0.5">
+          <button id="btnResetCam" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Đặt lại Camera">
+            <i class="fa-solid fa-arrows-to-dot text-slate-500 mr-1"></i>Reset
           </button>
-          <button id="btnToggle2D3D" class="p-2 hover:bg-slate-800 rounded-lg text-slate-300 text-xs transition" title="Khóa/Mở Xoay 3D">
-            <i class="fa-solid fa-cube mr-1"></i>3D/2D
+          <button id="btnToggle2D3D" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Khóa/Mở Xoay 3D">
+            <i class="fa-solid fa-cube text-indigo-600 mr-1"></i>3D/2D
           </button>
-          <button id="btnToggleLabels" class="p-2 hover:bg-slate-800 rounded-lg text-blue-400 text-xs transition" title="Ẩn/Hiện Tên đỉnh">
+          <button id="btnToggleLabels" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl text-blue-700 font-semibold text-xs transition" title="Ẩn/Hiện Tên đỉnh">
             <i class="fa-solid fa-tag mr-1"></i>Nhãn
           </button>
-          <button id="btnToggleGrid" class="p-2 hover:bg-slate-800 rounded-lg text-emerald-400 text-xs transition" title="Ẩn/Hiện Lưới">
+          <button id="btnToggleGrid" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition" title="Ẩn/Hiện Lưới (mặc định ẩn)">
             <i class="fa-solid fa-border-all mr-1"></i>Lưới
           </button>
-          <button id="btnToggleFaces" class="p-2 hover:bg-slate-800 rounded-lg text-amber-400 text-xs transition" title="Ẩn/Hiện Tô mặt">
+          <button id="btnToggleFaces" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 rounded-xl text-amber-700 font-semibold text-xs transition" title="Ẩn/Hiện Tô mặt">
             <i class="fa-solid fa-layer-group mr-1"></i>Mặt
           </button>
-          <button id="btnToggleCanvasBg" class="p-2 hover:bg-slate-800 rounded-lg text-amber-300 text-xs transition" title="Chuyển đổi nền Trắng (tương phản cao) / nền Đen">
-            <i id="canvasBgIcon" class="fa-solid fa-sun mr-1"></i><span id="canvasBgLabel">Nền trắng</span>
+          <button id="btnToggleCanvasBg" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-slate-700 font-semibold text-xs transition" title="Chuyển đổi nền Trắng (tương phản cao) / nền Tối">
+            <i id="canvasBgIcon" class="fa-solid fa-moon text-indigo-600 mr-1"></i><span id="canvasBgLabel">Nền tối</span>
           </button>
 
-          <div class="w-px h-4 bg-slate-800 mx-1"></div>
+          <div class="w-px h-4 bg-slate-200 mx-1"></div>
 
-          <button id="btnAutoRotate" class="p-2 hover:bg-slate-800 rounded-lg text-slate-300 text-xs transition" title="Tự động xoay">
+          <button id="btnAutoRotate" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Tự động xoay">
             <i class="fa-solid fa-rotate mr-1"></i>Xoay
           </button>
-          <button id="btnExportPNG" class="p-2 hover:bg-slate-800 rounded-lg text-slate-300 text-xs transition" title="Tải ảnh PNG">
+          <button id="btnExportPNG" class="px-2.5 py-1.5 hover:bg-blue-50 rounded-xl text-slate-700 hover:text-blue-700 font-medium text-xs transition" title="Tải ảnh PNG">
             <i class="fa-solid fa-download mr-1"></i>Ảnh
           </button>
-          <button id="btnViewJSON" class="p-2 hover:bg-slate-800 rounded-lg text-slate-300 text-xs transition" title="Xem JSON Tọa độ">
+          <button id="btnViewJSON" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Xem JSON Tọa độ">
             <i class="fa-solid fa-code mr-1"></i>JSON
           </button>
         </div>
       </div>
 
       <!-- Main Canvas Container -->
-      <div id="canvasContainer" class="w-full h-full relative cursor-grab active:cursor-grabbing">
+      <div id="canvasContainer" class="w-full h-full relative cursor-grab active:cursor-grabbing canvas-light-theme bg-white">
         <!-- Three.js Canvas & CSS2DRenderer will be mounted here -->
       </div>
 
       <!-- Geometry Description & Vertex Coordinates Overlay Panel -->
-      <div id="geoInfoCard" class="absolute bottom-3 left-3 z-10 max-w-sm bg-slate-900/90 backdrop-blur-md border border-slate-800 p-3.5 rounded-xl shadow-2xl hidden">
+      <div id="geoInfoCard" class="absolute bottom-3 left-3 z-10 max-w-sm bg-white/95 backdrop-blur-md border border-slate-200/90 p-3.5 rounded-2xl shadow-xl shadow-slate-900/10 hidden">
         <div class="flex items-center justify-between gap-2 mb-1.5">
-          <h3 class="font-bold text-xs text-amber-400 truncate" id="infoTitle">Tên hình</h3>
+          <h3 class="font-bold text-xs text-blue-800 truncate" id="infoTitle">Tên hình</h3>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="text-[10px] text-slate-500" id="infoStats">0 Đỉnh | 0 Cạnh</span>
+            <span class="text-[10px] font-medium text-slate-500" id="infoStats">0 Đỉnh | 0 Cạnh</span>
             <button
               type="button"
               id="btnHideGeoInfo"
-              class="px-2 py-0.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-slate-300 hover:text-white transition flex items-center gap-1"
+              class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1"
               title="Ẩn bảng thông tin & tọa độ để học sinh dễ quan sát hình vẽ"
             >
               <i class="fa-solid fa-eye-slash text-[9px]"></i>
@@ -449,10 +470,10 @@
             </button>
           </div>
         </div>
-        <p class="text-[11px] text-slate-300 leading-relaxed mb-2" id="infoDesc">Mô tả cách đặt tọa độ...</p>
+        <p class="text-[11px] text-slate-600 leading-relaxed mb-2" id="infoDesc">Mô tả cách đặt tọa độ...</p>
 
         <!-- Vertices list pills -->
-        <div class="text-[10px] font-semibold text-slate-400 mb-1">Tọa độ các đỉnh:</div>
+        <div class="text-[10px] font-semibold text-slate-500 mb-1.5">Tọa độ các đỉnh:</div>
         <div id="vertexCoordinatesList" class="flex flex-wrap gap-1 max-h-24 overflow-y-auto pr-1">
           <!-- Dynamically populated -->
         </div>
@@ -462,7 +483,7 @@
       <button
         type="button"
         id="btnShowGeoInfo"
-        class="hidden absolute bottom-3 left-3 z-10 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 px-2.5 py-1.5 rounded-lg shadow-lg text-[11px] font-semibold text-amber-300 hover:text-amber-200 transition flex items-center gap-1.5"
+        class="hidden absolute bottom-3 left-3 z-10 bg-white/95 hover:bg-blue-50 backdrop-blur-md border border-slate-200 hover:border-blue-300 px-3 py-1.5 rounded-xl shadow-md shadow-slate-900/10 text-[11px] font-semibold text-blue-700 hover:text-blue-800 transition flex items-center gap-1.5"
         title="Hiện lại bảng thông tin & tọa độ đỉnh"
       >
         <i class="fa-solid fa-eye text-[10px]"></i>
@@ -473,20 +494,22 @@
   </div>
 
   <!-- Modal for Viewing JSON Data -->
-  <div id="jsonModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-4 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-        <h3 class="font-bold text-sm text-slate-200 flex items-center gap-2">
-          <i class="fa-solid fa-code text-blue-400"></i>
+  <div id="jsonModal" class="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
+            <i class="fa-solid fa-code text-xs"></i>
+          </span>
           Dữ liệu Tọa độ JSON do AI Tạo
         </h3>
-        <button id="closeJsonModal" class="text-slate-400 hover:text-slate-200 text-base px-2">
+        <button id="closeJsonModal" class="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-base flex items-center justify-center transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <pre id="jsonContent" class="bg-slate-950 p-3 rounded-xl text-xs font-mono text-emerald-400 max-h-96 overflow-auto leading-relaxed border border-slate-800"></pre>
+      <pre id="jsonContent" class="bg-slate-50 p-3.5 rounded-xl text-xs font-mono text-slate-800 max-h-96 overflow-auto leading-relaxed border border-slate-200"></pre>
       <div class="flex justify-end space-x-2">
-        <button id="copyJsonBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1">
+        <button id="copyJsonBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-sm shadow-blue-600/20 transition flex items-center gap-1.5">
           <i class="fa-solid fa-copy"></i> Sao chép JSON
         </button>
       </div>
@@ -891,13 +914,25 @@
     const _tmpE2 = new THREE.Vector3();
     const _tmpQuat = new THREE.Quaternion();
 
+    // Dữ liệu hình học phục vụ bộ chống chồng lấn nhãn thời gian thực trên màn hình
+    let currentLabelSceneMeta = { vertices: [], segments: [], center: new THREE.Vector3() };
+    let lastLabelLayoutKey = "";
+
     // Biến trạng thái UI
     let isAutoRotating = false;
     let showLabels = true;
-    let showGrid = true;
+    let showGrid = false; // Mặc định ẩn lưới — người dùng bấm nút "Lưới" khi cần bật
     let showFaces = true;
     let is2DLocked = false;
-    let isLightCanvas = false;
+    let isLightCanvas = true; // Mặc định luôn hiển thị nền trắng tương phản cao chuẩn SGK
+
+    function updateGridButtonUI() {
+      const btn = document.getElementById("btnToggleGrid");
+      if (!btn) return;
+      btn.className = showGrid
+        ? "px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 rounded-xl text-emerald-700 font-semibold text-xs transition"
+        : "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition";
+    }
 
     // Bảng màu tương phản cao tự động thích ứng giữa nền Đen (#0f172a) và nền Trắng (#ffffff)
     function adaptColorForCanvasTheme(rawColor, fallbackDarkHex = 0x38bdf8, fallbackLightHex = 0x1d4ed8) {
@@ -961,7 +996,7 @@
       scene.add(gridHelper);
     }
 
-    function applyCanvasTheme(lightMode, rerender = true) {
+    function applyCanvasTheme(lightMode, rerender = true, silent = false) {
       isLightCanvas = Boolean(lightMode);
       if (scene) {
         scene.background = new THREE.Color(isLightCanvas ? 0xffffff : 0x0f172a);
@@ -977,12 +1012,12 @@
       const label = document.getElementById("canvasBgLabel");
       if (btn && icon && label) {
         if (isLightCanvas) {
-          btn.className = "p-2 bg-slate-100 hover:bg-white rounded-lg text-slate-900 font-semibold text-xs transition";
+          btn.className = "px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-slate-700 font-semibold text-xs transition";
           icon.className = "fa-solid fa-moon text-indigo-600 mr-1";
           label.textContent = "Nền tối";
         } else {
-          btn.className = "p-2 hover:bg-slate-800 rounded-lg text-amber-300 text-xs transition";
-          icon.className = "fa-solid fa-sun mr-1";
+          btn.className = "px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 rounded-xl text-amber-800 font-semibold text-xs transition";
+          icon.className = "fa-solid fa-sun text-amber-600 mr-1";
           label.textContent = "Nền trắng";
         }
       }
@@ -990,11 +1025,13 @@
       if (rerender && currentGeometryData) {
         renderGeometryFromJSON(currentGeometryData, true);
       }
-      logConsole(
-        isLightCanvas
-          ? "Đã chuyển sang nền Trắng tương phản cao (xanh Cobalt đậm, nét đứt xám đậm, đỉnh đỏ chuẩn SGK)."
-          : "Đã chuyển lại nền Tối mặc định."
-      );
+      if (!silent) {
+        logConsole(
+          isLightCanvas
+            ? "Đã chuyển sang nền Trắng tương phản cao (xanh Cobalt đậm, nét đứt xám đậm, đỉnh đỏ chuẩn SGK)."
+            : "Đã chuyển sang nền Tối."
+        );
+      }
     }
 
     // Biến trạng thái tự động dò & cập nhật phiên bản Gemini miễn phí (chu kỳ 5 ngày/lần)
@@ -1049,6 +1086,10 @@
       // Khởi tạo Scene Three.js
       initThreeScene();
 
+      // Áp dụng mặc định nền trắng tương phản cao & trạng thái ẩn lưới
+      applyCanvasTheme(true, false, true);
+      updateGridButtonUI();
+
       // Đăng ký sự kiện UI
       setupEventListeners();
 
@@ -1082,9 +1123,9 @@
       const width = container.clientWidth;
       const height = container.clientHeight;
 
-      // 1. Tạo Scene với màu nền tối xám xanh hiện đại (#0f172a)
+      // 1. Tạo Scene với màu nền mặc định trắng tương phản cao (#ffffff)
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0f172a);
+      scene.background = new THREE.Color(isLightCanvas ? 0xffffff : 0x0f172a);
 
       // 2. Tạo Camera phối cảnh PerspectiveCamera
       camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
@@ -1121,19 +1162,8 @@
       dirLight2.position.set(-10, -10, -10);
       scene.add(dirLight2);
 
-      // 7. Lưới tọa độ GridHelper & Trục tọa độ AxesHelper (không ghi depth để tránh làm nhiễu nét đứt khuất)
-      gridHelper = new THREE.GridHelper(16, 16, 0x475569, 0x1e293b);
-      gridHelper.position.y = -0.01;
-      if (gridHelper.material) {
-        const mats = Array.isArray(gridHelper.material) ? gridHelper.material : [gridHelper.material];
-        mats.forEach(m => {
-          m.transparent = true;
-          m.opacity = 0.65;
-          m.depthWrite = false;
-        });
-      }
-      gridHelper.renderOrder = -2;
-      scene.add(gridHelper);
+      // 7. Lưới tọa độ GridHelper & Trục tọa độ AxesHelper (mặc định ẩn; bật khi người dùng bấm nút Lưới)
+      rebuildGridHelperForTheme();
 
       axesHelper = new THREE.AxesHelper(3);
       if (axesHelper.material) {
@@ -1145,6 +1175,7 @@
         });
       }
       axesHelper.renderOrder = -1;
+      axesHelper.visible = showGrid;
       scene.add(axesHelper);
 
       // 8. Bắt sự kiện thay đổi kích thước cửa sổ
@@ -1308,6 +1339,316 @@
       }
     }
 
+    // =========================================================================
+    // BỘ BỐ TRÍ NHÃN CHỐNG CHỒNG LẤN THỜI GIAN THỰC TRÊN KHÔNG GIAN MÀN HÌNH 2D
+    // Bảo đảm tên đỉnh, nhãn cạnh, nhãn góc KHÔNG che điểm, KHÔNG cắt đè đường thẳng
+    // và KHÔNG chồng lên nhau ở mọi góc xoay & mức phóng to!
+    // =========================================================================
+    function distPointToRect2D(px, py, x1, y1, x2, y2) {
+      const dx = px < x1 ? x1 - px : px > x2 ? px - x2 : 0;
+      const dy = py < y1 ? y1 - py : py > y2 ? py - y2 : 0;
+      return Math.hypot(dx, dy);
+    }
+
+    function distPointToSegment2D(px, py, ax, ay, bx, by) {
+      const abx = bx - ax;
+      const aby = by - ay;
+      const lenSq = abx * abx + aby * aby;
+      if (lenSq < 1e-6) return Math.hypot(px - ax, py - ay);
+      let t = ((px - ax) * abx + (py - ay) * aby) / lenSq;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      return Math.hypot(px - (ax + t * abx), py - (ay + t * aby));
+    }
+
+    function segmentsIntersect2D(ax, ay, bx, by, cx, cy, dx, dy) {
+      const d1x = bx - ax, d1y = by - ay;
+      const d2x = dx - cx, d2y = dy - cy;
+      const denom = d1x * d2y - d1y * d2x;
+      if (Math.abs(denom) < 1e-8) return false;
+      const t = ((cx - ax) * d2y - (cy - ay) * d2x) / denom;
+      const u = ((cx - ax) * d1y - (cy - ay) * d1x) / denom;
+      return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+    }
+
+    function distSegmentToRect2D(ax, ay, bx, by, x1, y1, x2, y2) {
+      if ((ax >= x1 && ax <= x2 && ay >= y1 && ay <= y2) ||
+          (bx >= x1 && bx <= x2 && by >= y1 && by <= y2)) {
+        return 0;
+      }
+      const sMinX = ax < bx ? ax : bx;
+      const sMaxX = ax > bx ? ax : bx;
+      const sMinY = ay < by ? ay : by;
+      const sMaxY = ay > by ? ay : by;
+      if (sMaxX >= x1 && sMinX <= x2 && sMaxY >= y1 && sMinY <= y2) {
+        if (
+          segmentsIntersect2D(ax, ay, bx, by, x1, y1, x2, y1) ||
+          segmentsIntersect2D(ax, ay, bx, by, x2, y1, x2, y2) ||
+          segmentsIntersect2D(ax, ay, bx, by, x2, y2, x1, y2) ||
+          segmentsIntersect2D(ax, ay, bx, by, x1, y2, x1, y1)
+        ) {
+          return 0;
+        }
+      }
+      return Math.min(
+        distPointToRect2D(ax, ay, x1, y1, x2, y2),
+        distPointToRect2D(bx, by, x1, y1, x2, y2),
+        distPointToSegment2D(x1, y1, ax, ay, bx, by),
+        distPointToSegment2D(x2, y1, ax, ay, bx, by),
+        distPointToSegment2D(x2, y2, ax, ay, bx, by),
+        distPointToSegment2D(x1, y2, ax, ay, bx, by)
+      );
+    }
+
+    function updateSmartScreenSpaceLabels(force = false) {
+      if (!showLabels || !camera || !container || !currentLabels.length) return;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width < 20 || height < 20) return;
+
+      const camKey = [
+        camera.position.x.toFixed(3),
+        camera.position.y.toFixed(3),
+        camera.position.z.toFixed(3),
+        camera.quaternion.x.toFixed(3),
+        camera.quaternion.y.toFixed(3),
+        camera.quaternion.z.toFixed(3),
+        scene.rotation.y.toFixed(3),
+        width,
+        height,
+        currentLabels.length
+      ].join("|");
+
+      if (!force && camKey === lastLabelLayoutKey) return;
+      lastLabelLayoutKey = camKey;
+
+      scene.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      const sceneMatrix = scene.matrixWorld;
+      const tmpV = new THREE.Vector3();
+
+      const projectToScreen = (localPt) => {
+        tmpV.copy(localPt).applyMatrix4(sceneMatrix).project(camera);
+        if (tmpV.z < -1 || tmpV.z > 1) return null;
+        return {
+          x: (tmpV.x * 0.5 + 0.5) * width,
+          y: (-tmpV.y * 0.5 + 0.5) * height
+        };
+      };
+
+      const projVerts = [];
+      for (let i = 0; i < currentLabelSceneMeta.vertices.length; i++) {
+        const v = currentLabelSceneMeta.vertices[i];
+        const pt = projectToScreen(v.pos);
+        if (pt) projVerts.push({ id: v.id, x: pt.x, y: pt.y });
+      }
+
+      const projSegments = [];
+      for (let i = 0; i < currentLabelSceneMeta.segments.length; i++) {
+        const seg = currentLabelSceneMeta.segments[i];
+        const pA = projectToScreen(seg.a);
+        const pB = projectToScreen(seg.b);
+        if (pA && pB && Math.hypot(pB.x - pA.x, pB.y - pA.y) > 2) {
+          projSegments.push({ ax: pA.x, ay: pA.y, bx: pB.x, by: pB.y });
+        }
+      }
+
+      const projCenter = projectToScreen(currentLabelSceneMeta.center) || { x: width * 0.5, y: height * 0.5 };
+
+      const items = currentLabels
+        .filter(l => l && l.visible && l.element && l.userData && l.userData.anchor)
+        .sort((a, b) => (a.userData.priority || 5) - (b.userData.priority || 5));
+
+      const placedBoxes = [];
+      const DOT_CLEARANCE = 8.5;
+      const LINE_CLEARANCE = 6.0;
+      const LABEL_PAD = 4.0;
+
+      const scoreCandidate = (cx, cy, hw, hh, prefCost) => {
+        const x1 = cx - hw;
+        const y1 = cy - hh;
+        const x2 = cx + hw;
+        const y2 = cy + hh;
+
+        let score = prefCost;
+
+        if (x1 < 8) score += 16000 + (8 - x1) * 80;
+        if (x2 > width - 8) score += 16000 + (x2 - (width - 8)) * 80;
+        if (y1 < 56) score += 16000 + (56 - y1) * 80;
+        if (y2 > height - 8) score += 16000 + (y2 - (height - 8)) * 80;
+
+        // 1. Tuyệt đối KHÔNG chồng lấn với nhãn khác
+        for (let i = 0; i < placedBoxes.length; i++) {
+          const b = placedBoxes[i];
+          const ox = Math.min(x2 + LABEL_PAD, b.x2) - Math.max(x1 - LABEL_PAD, b.x1);
+          const oy = Math.min(y2 + LABEL_PAD, b.y2) - Math.max(y1 - LABEL_PAD, b.y1);
+          if (ox > 0 && oy > 0) {
+            score += 26000 + ox * oy * 140;
+          }
+        }
+
+        // 2. KHÔNG che bất kỳ điểm (đỉnh) nào trên hình
+        for (let i = 0; i < projVerts.length; i++) {
+          const v = projVerts[i];
+          const d = distPointToRect2D(v.x, v.y, x1, y1, x2, y2);
+          if (d < DOT_CLEARANCE) {
+            score += 14000 + (DOT_CLEARANCE - d) * 700;
+          } else if (d < DOT_CLEARANCE + 5) {
+            score += (DOT_CLEARANCE + 5 - d) * 16;
+          }
+        }
+
+        // 3. KHÔNG che hoặc cắt ngang bất kỳ đường thẳng/cạnh nào trên hình
+        for (let i = 0; i < projSegments.length; i++) {
+          const s = projSegments[i];
+          const d = distSegmentToRect2D(s.ax, s.ay, s.bx, s.by, x1, y1, x2, y2);
+          if (d < LINE_CLEARANCE) {
+            score += 10500 + (LINE_CLEARANCE - d) * 600;
+          } else if (d < LINE_CLEARANCE + 5) {
+            score += (LINE_CLEARANCE + 5 - d) * 18;
+          }
+        }
+
+        return score;
+      };
+
+      for (let idx = 0; idx < items.length; idx++) {
+        const labelObj = items[idx];
+        const ud = labelObj.userData;
+        const el = labelObj.element;
+        const anchor2D = projectToScreen(ud.anchor);
+        if (!anchor2D) continue;
+
+        const textLen = (el.textContent || "").trim().length || 1;
+        const rawW = el.offsetWidth || (ud.kind === "vertex" ? Math.max(14, textLen * 10 + 4) : Math.max(18, textLen * 7.5 + 8));
+        const rawH = el.offsetHeight || (ud.kind === "vertex" ? 18 : 15);
+        const hw = rawW * 0.5 + 2.5;
+        const hh = rawH * 0.5 + 2.0;
+
+        let prefAngle = -Math.PI / 2;
+        if (ud.preferredDir3D && ud.preferredDir3D.lengthSq() > 1e-6) {
+          const tipLocal = ud.anchor.clone().addScaledVector(ud.preferredDir3D, 0.45);
+          const tip2D = projectToScreen(tipLocal);
+          if (tip2D) {
+            const dx = tip2D.x - anchor2D.x;
+            const dy = tip2D.y - anchor2D.y;
+            if (Math.hypot(dx, dy) > 1.5) {
+              prefAngle = Math.atan2(dy, dx);
+            }
+          }
+        } else {
+          const dx = anchor2D.x - projCenter.x;
+          const dy = anchor2D.y - projCenter.y;
+          if (Math.hypot(dx, dy) > 2) prefAngle = Math.atan2(dy, dx);
+        }
+
+        const outAngle = Math.atan2(anchor2D.y - projCenter.y, anchor2D.x - projCenter.x);
+        const candidates = [];
+
+        if (ud.kind === "edge" && ud.segA && ud.segB) {
+          const pA = projectToScreen(ud.segA);
+          const pB = projectToScreen(ud.segB);
+          if (pA && pB) {
+            const sdx = pB.x - pA.x;
+            const sdy = pB.y - pA.y;
+            const sLen = Math.hypot(sdx, sdy);
+            if (sLen > 6) {
+              const ux = sdx / sLen;
+              const uy = sdy / sLen;
+              let nx = -uy;
+              let ny = ux;
+              const midX = (pA.x + pB.x) * 0.5;
+              const midY = (pA.y + pB.y) * 0.5;
+              if (nx * (midX - projCenter.x) + ny * (midY - projCenter.y) < 0) {
+                nx = -nx;
+                ny = -ny;
+              }
+              const boxHalfPerp = Math.abs(nx) * hw + Math.abs(ny) * hh;
+              const tList = [0.5, 0.4, 0.6, 0.3, 0.7];
+              const dList = [boxHalfPerp + 7.5, boxHalfPerp + 15, boxHalfPerp + 24];
+              for (const t of tList) {
+                const bx = pA.x + sdx * t;
+                const by = pA.y + sdy * t;
+                for (const side of [1, -1]) {
+                  for (const dist of dList) {
+                    const cx = bx + nx * side * dist;
+                    const cy = by + ny * side * dist;
+                    const prefCost =
+                      Math.abs(t - 0.5) * 35 +
+                      (side < 0 ? 12 : 0) +
+                      (dist - dList[0]) * 3.5;
+                    candidates.push({ cx, cy, prefCost });
+                  }
+                }
+              }
+            }
+          }
+        } else if (ud.kind === "angle") {
+          const anglesOffsets = [0, 0.28, -0.28, 0.58, -0.58, 0.95, -0.95];
+          const dists = [0, 9, 18, 28, 38];
+          for (const d of dists) {
+            if (d === 0) {
+              candidates.push({ cx: anchor2D.x, cy: anchor2D.y, prefCost: 0 });
+              continue;
+            }
+            for (const da of anglesOffsets) {
+              const ang = prefAngle + da;
+              candidates.push({
+                cx: anchor2D.x + Math.cos(ang) * d,
+                cy: anchor2D.y + Math.sin(ang) * d,
+                prefCost: d * 2.8 + Math.abs(da) * 18
+              });
+            }
+          }
+        }
+
+        if (candidates.length === 0) {
+          const baseR = Math.hypot(hw * 0.78, hh * 0.78) + 8.5;
+          const radii = [baseR, baseR + 9, baseR + 19, baseR + 30];
+          const numAngles = 16;
+          for (let rIdx = 0; rIdx < radii.length; rIdx++) {
+            const r = radii[rIdx];
+            for (let aIdx = 0; aIdx < numAngles; aIdx++) {
+              const step = aIdx === 0 ? 0 : (aIdx % 2 === 1 ? Math.ceil(aIdx / 2) : -Math.ceil(aIdx / 2));
+              const da = (step * Math.PI * 2) / numAngles;
+              const ang = prefAngle + da;
+              const cx = anchor2D.x + Math.cos(ang) * r;
+              const cy = anchor2D.y + Math.sin(ang) * r;
+              let outDiff = Math.abs(ang - outAngle) % (Math.PI * 2);
+              if (outDiff > Math.PI) outDiff = Math.PI * 2 - outDiff;
+              const prefCost = Math.abs(da) * 16 + outDiff * 6 + rIdx * 26;
+              candidates.push({ cx, cy, prefCost });
+            }
+          }
+        }
+
+        let best = candidates[0];
+        let bestScore = Infinity;
+        for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+          const cand = candidates[cIdx];
+          const sc = scoreCandidate(cand.cx, cand.cy, hw, hh, cand.prefCost);
+          if (sc < bestScore) {
+            bestScore = sc;
+            best = cand;
+          }
+        }
+
+        const dxPx = best.cx - anchor2D.x;
+        const dyPx = best.cy - anchor2D.y;
+        ud.screenOffsetX = dxPx;
+        ud.screenOffsetY = dyPx;
+        el.style.marginLeft = `${dxPx.toFixed(1)}px`;
+        el.style.marginTop = `${dyPx.toFixed(1)}px`;
+
+        placedBoxes.push({
+          x1: best.cx - hw,
+          y1: best.cy - hh,
+          x2: best.cx + hw,
+          y2: best.cy + hh
+        });
+      }
+    }
+
     // Vòng lặp render liên tục
     function animate() {
       requestAnimationFrame(animate);
@@ -1320,6 +1661,7 @@
       updateDynamicSolids();
       renderer.render(scene, camera);
       labelRenderer.render(scene, camera);
+      updateSmartScreenSpaceLabels(false);
     }
 
     // Xử lý responsive kích thước canvas
@@ -1333,6 +1675,7 @@
 
       renderer.setSize(width, height);
       labelRenderer.setSize(width, height);
+      updateSmartScreenSpaceLabels(true);
     }
 
     /**
@@ -1366,6 +1709,8 @@
         scene.remove(label);
       });
       currentLabels = [];
+      currentLabelSceneMeta = { vertices: [], segments: [], center: new THREE.Vector3() };
+      lastLabelLayoutKey = "";
 
       // Reset góc xoay scene
       scene.rotation.set(0, 0, 0);
@@ -2443,14 +2788,37 @@
         group.add(createOcclusionCircleLoop(radius, 0, colorHex, dashedHex, true, 128));
       }
 
+      // Thêm các cung nhỏ dọc theo vành đường tròn vào danh sách nét cần tránh khi đặt nhãn
+      const rimSteps = 20;
+      for (let s = 0; s < rimSteps; s++) {
+        const a1 = (s / rimSteps) * Math.PI * 2;
+        const a2 = ((s + 1) / rimSteps) * Math.PI * 2;
+        const p1 = new THREE.Vector3(Math.cos(a1) * radius, 0, Math.sin(a1) * radius)
+          .applyQuaternion(group.quaternion)
+          .add(pCenter);
+        const p2 = new THREE.Vector3(Math.cos(a2) * radius, 0, Math.sin(a2) * radius)
+          .applyQuaternion(group.quaternion)
+          .add(pCenter);
+        currentLabelSceneMeta.segments.push({ a: p1, b: p2 });
+      }
+
       // Nhãn đường tròn (nếu có)
       if (circle.label) {
         const labelDiv = document.createElement("div");
         labelDiv.className = "edge-label-pill";
         labelDiv.textContent = circle.label;
         const labelObj = new THREE.CSS2DObject(labelDiv);
-        const offsetVec = new THREE.Vector3(radius, 0, 0).applyQuaternion(group.quaternion).add(pCenter);
+        const rimDir = new THREE.Vector3(1, 0, 0).applyQuaternion(group.quaternion).normalize();
+        const offsetVec = pCenter.clone().addScaledVector(rimDir, radius);
         labelObj.position.copy(offsetVec);
+        labelObj.userData = {
+          kind: "circle",
+          anchor: offsetVec.clone(),
+          preferredDir3D: rimDir.clone(),
+          priority: 4,
+          screenOffsetX: 0,
+          screenOffsetY: 0
+        };
         labelObj.visible = showLabels;
         scene.add(labelObj);
         currentLabels.push(labelObj);
@@ -2498,7 +2866,7 @@
       vListContainer.innerHTML = "";
       vertices.forEach(v => {
         const span = document.createElement("span");
-        span.className = "px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[10px] cursor-pointer hover:bg-amber-500/20 transition";
+        span.className = "px-2 py-0.5 rounded-md bg-blue-50/90 border border-blue-200/90 text-blue-800 font-mono font-medium text-[10px] cursor-pointer hover:bg-blue-100 hover:border-blue-300 transition";
         span.textContent = `${v.id}(${v.x}, ${v.y}${is2D ? '' : ', ' + (v.z || 0)})`;
         span.title = `Nhấp để làm nổi bật đỉnh ${v.id}`;
         span.onclick = () => highlightVertexInScene(v.id);
@@ -2524,6 +2892,23 @@
         vertices.forEach(v => figCenter.add(new THREE.Vector3(v.rx, v.ry, v.rz)));
         figCenter.divideScalar(vertices.length);
       }
+
+      // Lưu tọa độ đỉnh & đoạn thẳng vào bộ chống chồng lấn nhãn màn hình 2D
+      currentLabelSceneMeta.center.copy(figCenter);
+      currentLabelSceneMeta.vertices = vertices.map(v => ({
+        id: v.id,
+        pos: new THREE.Vector3(v.rx, v.ry, v.rz)
+      }));
+      edges.forEach(e => {
+        const a = vertexMap[e.from];
+        const b = vertexMap[e.to];
+        if (a && b) {
+          currentLabelSceneMeta.segments.push({
+            a: new THREE.Vector3(a.rx, a.ry, a.rz),
+            b: new THREE.Vector3(b.rx, b.ry, b.rz)
+          });
+        }
+      });
 
       // Lập danh sách các đỉnh kề theo cạnh để tìm hướng trống tự nhiên nhất đặt tên đỉnh
       const adjacencyMap = {};
@@ -2718,8 +3103,23 @@
         labelDiv.className = "vertex-label-pill";
         labelDiv.textContent = v.id;
 
+        const vAnchor = new THREE.Vector3(v.rx, v.ry, v.rz);
+        const smartPos = computeSmartVertexLabelPosition(v);
+        const prefDir = smartPos.clone().sub(vAnchor);
+        if (prefDir.lengthSq() > 1e-6) prefDir.normalize();
+
         const labelObj = new THREE.CSS2DObject(labelDiv);
-        labelObj.position.copy(computeSmartVertexLabelPosition(v));
+        // Neo trực tiếp tại đỉnh và dùng bộ giải màn hình 2D để đặt lệch ra góc trống không che điểm/cạnh/nhãn khác
+        labelObj.position.copy(vAnchor);
+        labelObj.userData = {
+          kind: "vertex",
+          vertexId: v.id,
+          anchor: vAnchor.clone(),
+          preferredDir3D: prefDir,
+          priority: 1,
+          screenOffsetX: 0,
+          screenOffsetY: 0
+        };
         labelObj.visible = showLabels;
         scene.add(labelObj);
         currentLabels.push(labelObj);
@@ -2872,8 +3272,23 @@
           edgeDiv.className = "edge-label-pill";
           edgeDiv.textContent = edge.label;
 
+          const edgeMid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+          const smartEdgePos = computeSmartEdgeLabelPosition(p1, p2);
+          const prefEdgeDir = smartEdgePos.clone().sub(edgeMid);
+          if (prefEdgeDir.lengthSq() > 1e-6) prefEdgeDir.normalize();
+
           const edgeLabelObj = new THREE.CSS2DObject(edgeDiv);
-          edgeLabelObj.position.copy(computeSmartEdgeLabelPosition(p1, p2));
+          edgeLabelObj.position.copy(edgeMid);
+          edgeLabelObj.userData = {
+            kind: "edge",
+            anchor: edgeMid.clone(),
+            segA: p1.clone(),
+            segB: p2.clone(),
+            preferredDir3D: prefEdgeDir,
+            priority: 3,
+            screenOffsetX: 0,
+            screenOffsetY: 0
+          };
           edgeLabelObj.visible = showLabels;
           scene.add(edgeLabelObj);
           currentLabels.push(edgeLabelObj);
@@ -3063,6 +3478,14 @@
 
             const angLabelObj = new THREE.CSS2DObject(angDiv);
             angLabelObj.position.copy(labelPos);
+            angLabelObj.userData = {
+              kind: "angle",
+              anchor: labelPos.clone(),
+              preferredDir3D: bisector.clone(),
+              priority: 2,
+              screenOffsetX: 0,
+              screenOffsetY: 0
+            };
             angLabelObj.visible = showLabels;
             scene.add(angLabelObj);
             currentLabels.push(angLabelObj);
@@ -3122,6 +3545,9 @@
         controls.update();
       }
       updateDynamicSolids();
+      if (labelRenderer) labelRenderer.render(scene, camera);
+      updateSmartScreenSpaceLabels(true);
+      requestAnimationFrame(() => updateSmartScreenSpaceLabels(true));
 
       const solidNote = solids.length ? `, ${solids.length} khối tròn xoay` : "";
       const circleNote = circles.length ? `, ${circles.length} đường tròn` : "";
@@ -3232,8 +3658,8 @@
       if (badgeEl && activeObj) {
         badgeEl.textContent = activeObj.tierLabel || "Miễn phí";
         badgeEl.className = activeObj.isNewNaming
-          ? "shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/35"
-          : "shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30";
+          ? "shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200"
+          : "shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200";
       }
 
       if (selectEl) {
@@ -3387,8 +3813,8 @@
         if (iconBox) iconBox.classList.add("hidden");
         setSafeTitle(
           titleEl,
-          "text-[11px] font-semibold text-sky-300 flex items-center gap-1.5 truncate",
-          "fa-solid fa-image text-[10px]",
+          "text-[11px] font-semibold text-sky-800 flex items-center gap-1.5 truncate",
+          "fa-solid fa-image text-[10px] text-sky-600",
           attachment.fileName || "Ảnh đề toán"
         );
       } else {
@@ -3400,13 +3826,13 @@
         const isPdf = attachment.kind === "pdf";
         if (iconEl) {
           iconEl.className = isPdf
-            ? "fa-solid fa-file-pdf text-rose-400"
-            : "fa-solid fa-file-word text-blue-400";
+            ? "fa-solid fa-file-pdf text-rose-600"
+            : "fa-solid fa-file-word text-blue-600";
         }
         setSafeTitle(
           titleEl,
-          `text-[11px] font-semibold ${isPdf ? "text-rose-300" : "text-blue-300"} flex items-center gap-1.5 truncate`,
-          `fa-solid ${isPdf ? "fa-file-pdf" : "fa-file-word"} text-[10px]`,
+          `text-[11px] font-semibold ${isPdf ? "text-rose-800" : "text-blue-800"} flex items-center gap-1.5 truncate`,
+          `fa-solid ${isPdf ? "fa-file-pdf text-rose-600" : "fa-file-word text-blue-600"} text-[10px]`,
           attachment.fileName || (isPdf ? "de_toan.pdf" : "de_toan.docx")
         );
       }
@@ -3909,16 +4335,30 @@
       document.getElementById("btnToggleLabels").addEventListener("click", () => {
         showLabels = !showLabels;
         currentLabels.forEach(l => l.visible = showLabels);
+        const btn = document.getElementById("btnToggleLabels");
+        if (btn) {
+          btn.className = showLabels
+            ? "px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl text-blue-700 font-semibold text-xs transition"
+            : "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition";
+        }
+        if (showLabels) updateSmartScreenSpaceLabels(true);
       });
 
       document.getElementById("btnToggleGrid").addEventListener("click", () => {
         showGrid = !showGrid;
-        gridHelper.visible = showGrid;
-        axesHelper.visible = showGrid;
+        if (gridHelper) gridHelper.visible = showGrid;
+        if (axesHelper) axesHelper.visible = showGrid;
+        updateGridButtonUI();
       });
 
       document.getElementById("btnToggleFaces").addEventListener("click", () => {
         showFaces = !showFaces;
+        const btn = document.getElementById("btnToggleFaces");
+        if (btn) {
+          btn.className = showFaces
+            ? "px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 rounded-xl text-amber-700 font-semibold text-xs transition"
+            : "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition";
+        }
         if (currentGeometryData) renderGeometryFromJSON(currentGeometryData, true);
       });
 
@@ -3933,9 +4373,9 @@
         isAutoRotating = !isAutoRotating;
         const btn = document.getElementById("btnAutoRotate");
         if (isAutoRotating) {
-          btn.classList.add("bg-blue-600", "text-white");
+          btn.className = "px-2.5 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-semibold text-xs transition";
         } else {
-          btn.classList.remove("bg-blue-600", "text-white");
+          btn.className = "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition";
         }
       });
 
@@ -4031,11 +4471,11 @@
       const line = document.createElement("div");
 
       if (type === "error") {
-        line.className = "text-rose-400 font-bold border-l-2 border-rose-500 pl-1.5 py-0.5";
+        line.className = "text-rose-700 bg-rose-50/80 font-semibold border-l-2 border-rose-500 pl-2 pr-1.5 py-0.5 rounded-r";
       } else if (type === "warn") {
-        line.className = "text-amber-400 font-medium border-l-2 border-amber-500 pl-1.5 py-0.5";
+        line.className = "text-amber-700 bg-amber-50/70 font-medium border-l-2 border-amber-500 pl-2 pr-1.5 py-0.5 rounded-r";
       } else {
-        line.className = "text-slate-300 py-0.5";
+        line.className = "text-slate-700 py-0.5";
       }
 
       line.textContent = `[${timeStr}] ${msg}`;
@@ -4096,6 +4536,7 @@
       camera.updateMatrixWorld(true);
       renderer.render(scene, camera);
       if (labelRenderer) labelRenderer.render(scene, camera);
+      updateSmartScreenSpaceLabels(true);
 
       const srcCanvas = renderer.domElement;
       const w = srcCanvas.width;
@@ -4113,7 +4554,7 @@
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(srcCanvas, 0, 0, w, h);
 
-      // Gộp các nhãn đỉnh & nhãn cạnh (CSS2DObject) đúng vị trí chiếu 3D -> 2D
+      // Gộp các nhãn đỉnh & nhãn cạnh (CSS2DObject) đúng vị trí đã giải chống chồng lấn trên màn hình
       if (showLabels && Array.isArray(currentLabels) && currentLabels.length > 0) {
         const worldPos = new THREE.Vector3();
         currentLabels.forEach(labelObj => {
@@ -4125,8 +4566,10 @@
           worldPos.project(camera);
           if (worldPos.z < -1 || worldPos.z > 1) return;
 
-          const px = (worldPos.x * 0.5 + 0.5) * w;
-          const py = (-worldPos.y * 0.5 + 0.5) * h;
+          const offX = (labelObj.userData && Number(labelObj.userData.screenOffsetX)) || 0;
+          const offY = (labelObj.userData && Number(labelObj.userData.screenOffsetY)) || 0;
+          const px = (worldPos.x * 0.5 + 0.5) * w + offX * dpr;
+          const py = (-worldPos.y * 0.5 + 0.5) * h + offY * dpr;
           if (px < -40 || px > w + 40 || py < -40 || py > h + 40) return;
 
           const isVertex = labelObj.element.classList.contains("vertex-label-pill");
