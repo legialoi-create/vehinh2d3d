@@ -41,8 +41,142 @@ interface ProbeCacheEntry {
   reason?: string;
 }
 
+export interface DiscoverOptions {
+  skipProbes?: boolean;
+  listTimeoutMs?: number;
+  probeTimeoutMs?: number;
+}
+
 const DISCOVERY_CACHE_TTL_MS = 15 * 60 * 1000; // Auto re-check every 15 minutes
 const PROBE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // Cache probe results for 6 hours
+
+export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    return promise;
+  }
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      const err: any = new Error(`${label} timed out after ${timeoutMs}ms`);
+      err.code = "TIMEOUT";
+      err.name = "TimeoutError";
+      reject(err);
+    }, timeoutMs);
+
+    promise.then(
+      (val) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+export function isTimeoutError(err: any): boolean {
+  const msg = String(err?.message || err || "").toLowerCase();
+  return (
+    err?.code === "TIMEOUT" ||
+    err?.name === "TimeoutError" ||
+    err?.name === "AbortError" ||
+    msg.includes("timed out") ||
+    msg.includes("timeout") ||
+    msg.includes("deadline_exceeded") ||
+    err?.status === 504
+  );
+}
+
+export function isThinkingConfigUnsupportedError(err: any): boolean {
+  const msg = String(err?.message || err || "").toLowerCase();
+  const status = err?.status || err?.code || err?.error?.code;
+  return (
+    status === 400 &&
+    (msg.includes("thinking") ||
+      msg.includes("thinkinglevel") ||
+      msg.includes("thinking_level") ||
+      msg.includes("thinking_config"))
+  );
+}
+
+export function isLiteOrFastModel(modelId: string): boolean {
+  const tokens = tokenizeId(modelId);
+  return tokens.some((t) => KNOWN_FREE_LITE_TOKENS.has(t));
+}
+
+export function getCachedDiscoverySnapshot(): DiscoverySnapshot | null {
+  if (!cachedSnapshot || Date.now() - cachedAt >= DISCOVERY_CACHE_TTL_MS) {
+    return null;
+  }
+  const reranked = applyCooldownRanking(cachedSnapshot.models);
+  cachedSnapshot = {
+    ...cachedSnapshot,
+    activeModel: reranked[0].id,
+    models: reranked,
+  };
+  return cachedSnapshot;
+}
+
+export function getFallbackFreeSnapshot(warning?: string): DiscoverySnapshot {
+  const models = applyCooldownRanking(SAFE_FALLBACK_FREE_MODELS);
+  return {
+    activeModel: models[0].id,
+    previousActiveModel: lastKnownActiveModel,
+    autoUpdated: false,
+    models,
+    totalScanned: models.length,
+    excludedPaidCount: 0,
+    excludedDeprecatedCount: 0,
+    excludedSpecializedCount: 0,
+    newlyNamedDetected: ["gemini-4-hydrogen"],
+    lastCheckedAt: new Date().toISOString(),
+    source: "fallback",
+    ...(warning ? { warning } : {}),
+  };
+}
+
+export function isSafeFreeCandidateId(id: string): boolean {
+  if (typeof id !== "string") return false;
+  const trimmed = id.trim();
+  if (!trimmed || trimmed.length > 80 || !/^[a-z0-9][a-z0-9._-]*$/i.test(trimmed)) {
+    return false;
+  }
+  const idLower = trimmed.toLowerCase();
+  if (!idLower.startsWith("gemini")) return false;
+  if (NON_GEMINI_PREFIXES.some((prefix) => idLower.startsWith(prefix))) return false;
+  if (isDeprecatedModel(idLower, "")) return false;
+  if (isSpecializedModality(idLower, idLower, "")) return false;
+
+  const tokens = tokenizeId(trimmed);
+  if (isPaidTierModel(idLower, tokens, "")) return false;
+
+  const cachedProbe = probeCache.get(trimmed);
+  if (
+    cachedProbe &&
+    Date.now() - cachedProbe.checkedAt < PROBE_CACHE_TTL_MS &&
+    cachedProbe.status === "paid-or-unavailable"
+  ) {
+    return false;
+  }
+
+  const { namingStyle } = classifyNaming(tokens);
+  if (namingStyle === "codename-new") {
+    return Boolean(
+      cachedProbe &&
+        Date.now() - cachedProbe.checkedAt < PROBE_CACHE_TTL_MS &&
+        cachedProbe.status === "verified-free"
+    );
+  }
+  return true;
+}
 
 // Strict fallback list of active, verified FREE-tier models (used only if live listing fails)
 const SAFE_FALLBACK_FREE_MODELS: DiscoveredFreeModel[] = [
@@ -570,17 +704,25 @@ export function markModelTransientCooldown(modelId: string, delayMs = 3 * 60 * 1
   return null;
 }
 
-async function probeBrandNewModelFreeTier(ai: GoogleGenAI, modelId: string): Promise<ProbeCacheEntry> {
+async function probeBrandNewModelFreeTier(
+  ai: GoogleGenAI,
+  modelId: string,
+  timeoutMs = 2800
+): Promise<ProbeCacheEntry> {
   const existing = probeCache.get(modelId);
   if (existing && Date.now() - existing.checkedAt < PROBE_CACHE_TTL_MS) {
     return existing;
   }
 
   try {
-    const resp = await ai.models.generateContent({
-      model: modelId,
-      contents: "Reply with OK",
-    });
+    const resp = await withTimeout(
+      ai.models.generateContent({
+        model: modelId,
+        contents: "Reply with OK",
+      }),
+      timeoutMs,
+      `Probe ${modelId}`
+    );
     const entry: ProbeCacheEntry = resp.text
       ? { status: "verified-free", checkedAt: Date.now() }
       : { status: "paid-or-unavailable", checkedAt: Date.now(), reason: "Empty probe response" };
@@ -597,11 +739,11 @@ async function probeBrandNewModelFreeTier(ai: GoogleGenAI, modelId: string): Pro
       return entry;
     }
 
-    // Transient rate limit (quota > 0, just busy)
+    // Transient rate limit or probe timeout (don't permanently exclude)
     const entry: ProbeCacheEntry = {
       status: "rate-limited",
       checkedAt: Date.now(),
-      reason: err?.message || "Transient rate limit",
+      reason: err?.message || "Transient rate limit or timeout",
     };
     probeCache.set(modelId, entry);
     return entry;
@@ -610,8 +752,10 @@ async function probeBrandNewModelFreeTier(ai: GoogleGenAI, modelId: string): Pro
 
 export async function discoverFreeGeminiModels(
   apiKey: string | undefined,
-  forceRefresh = false
+  forceRefresh = false,
+  options: DiscoverOptions = {}
 ): Promise<DiscoverySnapshot> {
+  const { skipProbes = false, listTimeoutMs = 4000, probeTimeoutMs = 2800 } = options;
   const now = Date.now();
   if (!forceRefresh && cachedSnapshot && now - cachedAt < DISCOVERY_CACHE_TTL_MS) {
     const reranked = applyCooldownRanking(cachedSnapshot.models);
@@ -645,27 +789,22 @@ export async function discoverFreeGeminiModels(
   const rawModels: Model[] = [];
 
   try {
-    const pager = await ai.models.list({ config: { pageSize: 100 } });
-    for await (const m of pager) {
-      rawModels.push(m);
-      if (rawModels.length >= 250) break; // Safety cap
-    }
+    await withTimeout(
+      (async () => {
+        const pager = await ai.models.list({ config: { pageSize: 100 } });
+        for await (const m of pager) {
+          rawModels.push(m);
+          if (rawModels.length >= 250) break; // Safety cap
+        }
+      })(),
+      listTimeoutMs,
+      "Gemini models.list"
+    );
   } catch (err: any) {
-    console.log("[Gemini discovery] Live model list unavailable; using safe free fallback.");
-    const fallbackSnapshot: DiscoverySnapshot = {
-      activeModel: SAFE_FALLBACK_FREE_MODELS[0].id,
-      previousActiveModel: lastKnownActiveModel,
-      autoUpdated: false,
-      models: SAFE_FALLBACK_FREE_MODELS,
-      totalScanned: SAFE_FALLBACK_FREE_MODELS.length,
-      excludedPaidCount: 0,
-      excludedDeprecatedCount: 0,
-      excludedSpecializedCount: 0,
-      newlyNamedDetected: ["gemini-4-hydrogen"],
-      lastCheckedAt: new Date().toISOString(),
-      source: "fallback",
-      warning: `Không thể dò danh sách live từ Google (${err?.message || "Lỗi kết nối"}). Đang dùng bản miễn phí chuẩn mới nhất.`,
-    };
+    console.log("[Gemini discovery] Live model list unavailable or slow; using safe free fallback.");
+    const fallbackSnapshot = getFallbackFreeSnapshot(
+      `Không thể dò danh sách live từ Google (${err?.message || "Lỗi kết nối"}). Đang dùng bản miễn phí chuẩn mới nhất.`
+    );
     cachedSnapshot = fallbackSnapshot;
     cachedAt = now;
     return fallbackSnapshot;
@@ -779,10 +918,10 @@ export async function discoverFreeGeminiModels(
   // Sort candidates from newest/strongest free version downward
   provisionalCandidates.sort((a, b) => b.rankScore - a.rankScore);
 
-  // Verify brand-new unrecognized codenames via lightweight live free-tier probe
-  // so we never accidentally select a newly-named paid-only model!
+  // Verify brand-new unrecognized codenames via parallel bounded lightweight free-tier probes
+  // so we never accidentally select a newly-named paid-only model AND never stall serverless requests!
   const finalFreeModels: DiscoveredFreeModel[] = [];
-  let probesExecuted = 0;
+  const candidatesToProbe: DiscoveredFreeModel[] = [];
 
   for (const candidate of provisionalCandidates) {
     if (candidate.namingStyle === "codename-new") {
@@ -797,26 +936,37 @@ export async function discoverFreeGeminiModels(
         continue;
       }
 
-      if (probesExecuted < 3) {
-        probesExecuted++;
-        const probeResult = await probeBrandNewModelFreeTier(ai, candidate.id);
-        if (probeResult.status === "verified-free") {
-          candidate.confidence = "probed-free";
-          candidate.tierLabel = "Miễn phí • Tên mới đã xác thực";
-          finalFreeModels.push(candidate);
-        } else if (probeResult.status === "paid-or-unavailable") {
-          excludedPaidCount++;
-        } else {
-          // Rate-limited transiently: keep below verified models
-          candidate.rankScore -= 500;
-          finalFreeModels.push(candidate);
-        }
+      if (!skipProbes && candidatesToProbe.length < 2) {
+        candidatesToProbe.push(candidate);
       }
-      // Beyond 3 probes, skip unverified unknown codenames to strictly protect free-only rule
+      // Beyond 2 probes (or when skipProbes is true), skip unverified unknown codenames to strictly protect free-only rule
       continue;
     }
 
     finalFreeModels.push(candidate);
+  }
+
+  if (candidatesToProbe.length > 0) {
+    const probeResults = await Promise.all(
+      candidatesToProbe.map(async (candidate) => ({
+        candidate,
+        result: await probeBrandNewModelFreeTier(ai, candidate.id, probeTimeoutMs),
+      }))
+    );
+
+    for (const { candidate, result } of probeResults) {
+      if (result.status === "verified-free") {
+        candidate.confidence = "probed-free";
+        candidate.tierLabel = "Miễn phí • Tên mới đã xác thực";
+        finalFreeModels.push(candidate);
+      } else if (result.status === "paid-or-unavailable") {
+        excludedPaidCount++;
+      } else {
+        // Rate-limited or timed out transiently: keep below verified models
+        candidate.rankScore -= 500;
+        finalFreeModels.push(candidate);
+      }
+    }
   }
 
   // Re-sort after probe adjustments and put healthy (non-cooled-down) free models first

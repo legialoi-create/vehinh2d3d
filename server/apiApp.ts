@@ -1,16 +1,25 @@
+import { ThinkingLevel, type GoogleGenAI } from "@google/genai";
 import type { Express } from "express";
 import type { IncomingMessage, ServerResponse } from "http";
 import {
   createGeminiClient,
   discoverFreeGeminiModels,
+  getCachedDiscoverySnapshot,
+  getFallbackFreeSnapshot,
   isJsonModeUnsupportedError,
+  isLiteOrFastModel,
   isModelInCooldown,
   isModelNotFoundError,
   isPaidOrZeroQuotaError,
   isQuotaOrRateLimitError,
+  isSafeFreeCandidateId,
+  isThinkingConfigUnsupportedError,
+  isTimeoutError,
   markModelQuotaCooldown,
   markModelTransientCooldown,
   markModelUnavailable,
+  withTimeout,
+  type DiscoverySnapshot,
 } from "./geminiModelDiscovery.js";
 import { extractWordContent } from "./wordExtractor.js";
 
@@ -235,6 +244,68 @@ export function handleHealthCheck(_req: ApiRequestLike, res: ApiResponseLike): v
   });
 }
 
+function buildFastThinkingConfig(modelName: string): { thinkingLevel: ThinkingLevel } | undefined {
+  // Gemini 3.1 Flash-Lite and other lite models already default to MINIMAL thinking (fastest).
+  if (isLiteOrFastModel(modelName)) {
+    return undefined;
+  }
+  // Gemini 4 (e.g. gemini-4-hydrogen) and Gemini 3 Flash default to HIGH thinking, which can take 25-50s.
+  // ThinkingLevel.LOW minimizes latency (2-6s) while keeping geometry coordinate math accurate.
+  if (/^gemini-(?:[3-9]|\d{2,})(?:[.-]|$)/i.test(modelName)) {
+    return { thinkingLevel: ThinkingLevel.LOW };
+  }
+  return undefined;
+}
+
+async function generateGeometryWithTimeout(
+  ai: GoogleGenAI,
+  modelName: string,
+  requestContents: any,
+  attemptTimeoutMs: number
+) {
+  const attemptDeadline = Date.now() + attemptTimeoutMs;
+  const remaining = () => Math.max(2500, attemptDeadline - Date.now());
+
+  let useJsonMode = true;
+  let thinkingConfig = buildFastThinkingConfig(modelName);
+
+  for (let subAttempt = 0; subAttempt < 3; subAttempt++) {
+    const config: Record<string, any> = {
+      systemInstruction: GEOMETRY_SYSTEM_PROMPT,
+    };
+    if (useJsonMode) {
+      config.responseMimeType = "application/json";
+    }
+    if (thinkingConfig) {
+      config.thinkingConfig = thinkingConfig;
+    }
+
+    try {
+      return await withTimeout(
+        ai.models.generateContent({
+          model: modelName,
+          contents: requestContents,
+          config,
+        }),
+        remaining(),
+        `Gemini ${modelName}`
+      );
+    } catch (err: any) {
+      if (thinkingConfig && isThinkingConfigUnsupportedError(err)) {
+        thinkingConfig = undefined;
+        continue;
+      }
+      if (useJsonMode && isJsonModeUnsupportedError(err)) {
+        useJsonMode = false;
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw new Error(`Không nhận được phản hồi hợp lệ từ ${modelName}.`);
+}
+
 export async function handleGetGeminiModels(req: ApiRequestLike, res: ApiResponseLike): Promise<void> {
   if (req.method && req.method !== "GET" && req.method !== "HEAD") {
     sendJson(res, 405, { error: "Phương thức không được hỗ trợ. Vui lòng dùng GET." });
@@ -245,7 +316,11 @@ export async function handleGetGeminiModels(req: ApiRequestLike, res: ApiRespons
     const refreshParam = getQueryParam(req, "refresh");
     const forceRefresh = refreshParam === "1" || refreshParam === "true";
     const apiKey = process.env.GEMINI_API_KEY;
-    const snapshot = await discoverFreeGeminiModels(apiKey, forceRefresh);
+    const isVercel = Boolean(process.env.VERCEL);
+    const snapshot = await discoverFreeGeminiModels(apiKey, forceRefresh, {
+      listTimeoutMs: isVercel ? 3500 : 5000,
+      probeTimeoutMs: isVercel ? 2500 : 3500,
+    });
     sendJson(res, 200, snapshot);
   } catch (error: any) {
     console.error("Gemini Model Discovery Error:", error);
@@ -272,7 +347,15 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
       return;
     }
 
-    const { prompt, image, attachment, preferredModel, autoUpdate = true } = body;
+    const {
+      prompt,
+      image,
+      attachment,
+      preferredModel,
+      autoUpdate = true,
+      knownFreeModels,
+      fastMode = false,
+    } = body;
     const trimmedPrompt = typeof prompt === "string" ? prompt.trim() : "";
 
     const inlineParts: Array<{ inlineData: { mimeType: string; data: string } }> = [];
@@ -357,21 +440,76 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
     }
 
     const ai = createGeminiClient(apiKey);
+    const isVercel = Boolean(process.env.VERCEL);
+    const requestStartedAt = Date.now();
+    // Stay safely inside Vercel's function maxDuration (60s) with room for JSON response & failover
+    const TOTAL_BUDGET_MS = isVercel ? 46_000 : 90_000;
+    const requestDeadline = requestStartedAt + TOTAL_BUDGET_MS;
 
-    // Auto-discover latest FREE Gemini models from Google (healthy models ranked before cooled-down ones)
-    let snapshot = await discoverFreeGeminiModels(apiKey, false);
-    const discoveredIds = snapshot.models.map((m) => m.id);
+    // Zero-wait model selection on hot path:
+    // 1. Use warm in-memory discovery cache if available (0ms)
+    // 2. Otherwise use client-provided knownFreeModels strictly validated on server (0ms — avoids cold-start models.list + probes on Vercel!)
+    // 3. Otherwise run fast bounded discovery with skipProbes: true (max 2.2s)
+    const validatedKnownIds: string[] = Array.isArray(knownFreeModels)
+      ? Array.from(
+          new Set(
+            knownFreeModels
+              .filter((id): id is string => typeof id === "string" && isSafeFreeCandidateId(id))
+              .map((id) => id.trim())
+          )
+        ).slice(0, 6)
+      : [];
+
+    let snapshot: DiscoverySnapshot | null = getCachedDiscoverySnapshot();
+    let discoveredIds: string[];
+
+    if (snapshot) {
+      discoveredIds = snapshot.models.map((m) => m.id);
+    } else if (validatedKnownIds.length > 0) {
+      const fallbackIds = getFallbackFreeSnapshot().models.map((m) => m.id);
+      discoveredIds = Array.from(new Set([...validatedKnownIds, ...fallbackIds]));
+    } else {
+      snapshot = await discoverFreeGeminiModels(apiKey, false, {
+        skipProbes: true,
+        listTimeoutMs: isVercel ? 2200 : 3500,
+      });
+      discoveredIds = snapshot.models.map((m) => m.id);
+    }
+
+    // Always guarantee safe fast free backups at the tail (never paid models)
+    for (const backup of getFallbackFreeSnapshot().models) {
+      if (!discoveredIds.includes(backup.id)) {
+        discoveredIds.push(backup.id);
+      }
+    }
+
     const healthyIds = discoveredIds.filter((id) => !isModelInCooldown(id));
     const cooledIds = discoveredIds.filter((id) => Boolean(isModelInCooldown(id)));
 
     let candidateModels: string[] = [...healthyIds, ...cooledIds];
-    if (!autoUpdate && typeof preferredModel === "string" && discoveredIds.includes(preferredModel)) {
-      candidateModels = [preferredModel, ...candidateModels.filter((id) => id !== preferredModel)];
+
+    if (fastMode) {
+      // Fast-retry mode: prioritize lightweight instant-response free models (e.g. gemini-3.1-flash-lite) first
+      const fastHealthy = healthyIds.filter((id) => isLiteOrFastModel(id));
+      const otherHealthy = healthyIds.filter((id) => !isLiteOrFastModel(id));
+      candidateModels = [...fastHealthy, ...otherHealthy, ...cooledIds];
+    } else if (
+      !autoUpdate &&
+      typeof preferredModel === "string" &&
+      isSafeFreeCandidateId(preferredModel)
+    ) {
+      const cleanPref = preferredModel.trim();
+      candidateModels = [cleanPref, ...candidateModels.filter((id) => id !== cleanPref)];
     }
+
+    // Cap per-request attempts so serverless functions never waste budget cycling dead candidates
+    const maxAttempts = isVercel ? 3 : 4;
+    candidateModels = candidateModels.slice(0, maxAttempts);
 
     let responseText = "";
     let modelUsed = "";
     let lastError: any = null;
+    let hadTimeout = false;
     let refreshedOnce = false;
 
     const combinedInstructionText = (() => {
@@ -399,31 +537,27 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
         : combinedInstructionText;
 
     for (let i = 0; i < candidateModels.length; i++) {
+      const remainingMs = requestDeadline - Date.now();
+      if (remainingMs < 3500) {
+        hadTimeout = true;
+        break;
+      }
+
       const modelName = candidateModels[i];
+      const hasFallbackLeft = i < candidateModels.length - 1;
+      const attemptTimeoutMs = fastMode
+        ? Math.min(remainingMs - 500, isVercel ? 14_000 : 22_000)
+        : hasFallbackLeft
+          ? Math.min(remainingMs - 5_000, isVercel ? 20_000 : 35_000)
+          : Math.max(4_000, remainingMs - 1_000);
+
       try {
-        let response;
-        try {
-          response = await ai.models.generateContent({
-            model: modelName,
-            contents: requestContents,
-            config: {
-              systemInstruction: GEOMETRY_SYSTEM_PROMPT,
-              responseMimeType: "application/json",
-            },
-          });
-        } catch (jsonModeErr: any) {
-          if (isJsonModeUnsupportedError(jsonModeErr)) {
-            response = await ai.models.generateContent({
-              model: modelName,
-              contents: requestContents,
-              config: {
-                systemInstruction: GEOMETRY_SYSTEM_PROMPT,
-              },
-            });
-          } else {
-            throw jsonModeErr;
-          }
-        }
+        const response = await generateGeometryWithTimeout(
+          ai,
+          modelName,
+          requestContents,
+          attemptTimeoutMs
+        );
 
         if (response.text) {
           responseText = response.text;
@@ -433,14 +567,27 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
       } catch (err: any) {
         lastError = err;
 
+        if (isTimeoutError(err)) {
+          hadTimeout = true;
+          console.log(`[Gemini failover] ${modelName} timed out after ${attemptTimeoutMs}ms; switching to faster free model.`);
+          const updatedSnapshot = markModelTransientCooldown(modelName, 90_000);
+          if (updatedSnapshot) {
+            snapshot = updatedSnapshot;
+          }
+          continue;
+        }
+
         if (isPaidOrZeroQuotaError(err) || isModelNotFoundError(err)) {
           console.log(`[Gemini failover] Skipping ${modelName} (unavailable on free tier); switching to next free model.`);
           markModelUnavailable(modelName, err?.message || "Unavailable on free tier");
-          if (!refreshedOnce) {
+          if (!refreshedOnce && requestDeadline - Date.now() > 10_000) {
             refreshedOnce = true;
-            snapshot = await discoverFreeGeminiModels(apiKey, true);
+            snapshot = await discoverFreeGeminiModels(apiKey, true, {
+              skipProbes: true,
+              listTimeoutMs: 2200,
+            });
             for (const refreshed of snapshot.models) {
-              if (!candidateModels.includes(refreshed.id)) {
+              if (!candidateModels.includes(refreshed.id) && candidateModels.length < maxAttempts + 1) {
                 candidateModels.push(refreshed.id);
               }
             }
@@ -477,14 +624,24 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
           error:
             "Các phiên bản Gemini miễn phí hiện đang đạt giới hạn lượt gọi (429 RESOURCE_EXHAUSTED). Vui lòng thử lại sau khoảng 1 phút hoặc kiểm tra API Key.",
           quotaExceeded: true,
-          discovery: snapshot,
+          ...(snapshot ? { discovery: snapshot } : {}),
+        });
+        return;
+      }
+
+      if (hadTimeout || isTimeoutError(lastError)) {
+        sendJson(res, 504, {
+          error:
+            "Máy chủ AI phản hồi quá chậm và đã hết thời gian chờ (504). Vui lòng bấm tạo hình lại hoặc chọn bản nhẹ tốc độ cao (Flash-Lite).",
+          timedOut: true,
+          ...(snapshot ? { discovery: snapshot } : {}),
         });
         return;
       }
 
       sendJson(res, 500, {
         error: lastError?.message || "Không thể kết nối đến Gemini AI. Vui lòng thử lại.",
-        discovery: snapshot,
+        ...(snapshot ? { discovery: snapshot } : {}),
       });
       return;
     }
@@ -497,7 +654,7 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
     sendJson(res, 200, {
       result: cleanJson,
       modelUsed,
-      discovery: snapshot,
+      ...(snapshot ? { discovery: snapshot } : {}),
     });
   } catch (error: any) {
     console.error("Gemini API Error:", error);

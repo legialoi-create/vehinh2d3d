@@ -3457,26 +3457,69 @@
           : `Gửi đề toán tới Server Backend (Gemini miễn phí: ${targetModelLabel})...`
       );
 
-      try {
-        const res = await fetch("/api/generate-geometry", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt: promptText,
-            attachment: uploadedProblemAttachment
-              ? {
-                  kind: uploadedProblemAttachment.kind,
-                  fileName: uploadedProblemAttachment.fileName,
-                  mimeType: uploadedProblemAttachment.mimeType,
-                  data: uploadedProblemAttachment.data
-                }
-              : undefined,
-            preferredModel: autoUpdateGemini ? undefined : activeFreeGeminiModel,
-            autoUpdate: autoUpdateGemini
-          })
-        });
+      const knownFreeModels = Array.isArray(discoveredFreeModels)
+        ? discoveredFreeModels.map((m) => m && m.id).filter(Boolean).slice(0, 6)
+        : [];
 
-        const data = await res.json().catch(() => ({}));
+      const basePayload = {
+        prompt: promptText,
+        attachment: uploadedProblemAttachment
+          ? {
+              kind: uploadedProblemAttachment.kind,
+              fileName: uploadedProblemAttachment.fileName,
+              mimeType: uploadedProblemAttachment.mimeType,
+              data: uploadedProblemAttachment.data
+            }
+          : undefined,
+        preferredModel: autoUpdateGemini ? undefined : activeFreeGeminiModel,
+        autoUpdate: autoUpdateGemini,
+        knownFreeModels
+      };
+
+      async function requestGeometry(payload, clientTimeoutMs) {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timerId = controller
+          ? setTimeout(() => controller.abort(), clientTimeoutMs)
+          : null;
+        try {
+          const res = await fetch("/api/generate-geometry", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            ...(controller ? { signal: controller.signal } : {})
+          });
+          const data = await res.json().catch(() => ({}));
+          return { res, data, aborted: false };
+        } catch (fetchErr) {
+          if (fetchErr && fetchErr.name === "AbortError") {
+            return { res: { ok: false, status: 504 }, data: {}, aborted: true };
+          }
+          throw fetchErr;
+        } finally {
+          if (timerId) clearTimeout(timerId);
+        }
+      }
+
+      try {
+        let { res, data, aborted } = await requestGeometry(basePayload, 58000);
+
+        // Nếu gặp 504 (Vercel timeout hoặc AI phản hồi chậm), tự động thử lại 1 lần ở chế độ tốc độ cao (Flash-Lite)
+        if ((!res.ok && res.status === 504) || aborted) {
+          logConsole("Phản hồi đầu tiên bị chậm (504) — đang tự động chuyển sang bản Gemini miễn phí tốc độ cao...", "warn");
+          setLoadingState(true, "Phản hồi chậm — đang tự động thử lại bản tốc độ cao...");
+          const retryResult = await requestGeometry(
+            {
+              ...basePayload,
+              preferredModel: undefined,
+              autoUpdate: true,
+              fastMode: true
+            },
+            35000
+          );
+          res = retryResult.res;
+          data = retryResult.data;
+          aborted = retryResult.aborted;
+        }
 
         if (data.discovery) {
           renderGeminiDiscoveryUI(data.discovery, data.modelUsed);
@@ -3486,8 +3529,8 @@
           if (res.status === 413) {
             throw new Error(data.error || "Tệp đính kèm quá lớn (vượt giới hạn 4.5MB trên Vercel). Vui lòng nén ảnh/PDF nhỏ hơn rồi thử lại.");
           }
-          if (res.status === 504) {
-            throw new Error(data.error || "Máy chủ hết thời gian chờ phản hồi AI (504). Vui lòng bấm tạo hình lại.");
+          if (res.status === 504 || aborted) {
+            throw new Error(data.error || "Máy chủ hết thời gian chờ phản hồi AI (504). Vui lòng bấm tạo hình lại hoặc chọn bản nhẹ tốc độ cao (Flash-Lite).");
           }
           if (res.status === 404) {
             throw new Error(data.error || "Không tìm thấy API trên server (404). Hãy đảm bảo đã deploy đủ thư mục /api và tệp vercel.json.");
