@@ -1,0 +1,6 @@
+{
+  "name": "Vẽ Hình Học AI 3D",
+  "description": "Ứng dụng web vẽ hình học toán học 2D/3D thông minh từ đề bài bằng Google Gemini AI và Three.js",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
