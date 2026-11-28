@@ -47,8 +47,8 @@ export interface DiscoverOptions {
   probeTimeoutMs?: number;
 }
 
-const DISCOVERY_CACHE_TTL_MS = 15 * 60 * 1000; // Auto re-check every 15 minutes
-const PROBE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // Cache probe results for 6 hours
+const DISCOVERY_CACHE_TTL_MS = 5 * 24 * 60 * 60 * 1000; // Auto re-check once every 5 days
+const PROBE_CACHE_TTL_MS = 5 * 24 * 60 * 60 * 1000; // Cache probe results for 5 days
 
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {

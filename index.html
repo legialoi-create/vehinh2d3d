@@ -208,7 +208,7 @@
                 checked
                 class="w-3.5 h-3.5 rounded accent-emerald-500 cursor-pointer"
               />
-              <span>Tự động cập nhật bản miễn phí mới nhất</span>
+              <span>Tự động cập nhật bản miễn phí mới nhất (5 ngày/lần)</span>
             </label>
           </div>
 
@@ -997,11 +997,50 @@
       );
     }
 
-    // Biến trạng thái tự động dò & cập nhật phiên bản Gemini miễn phí
+    // Biến trạng thái tự động dò & cập nhật phiên bản Gemini miễn phí (chu kỳ 5 ngày/lần)
+    const GEMINI_DISCOVERY_CACHE_KEY = "GEMINI_FREE_DISCOVERY_CACHE_V1";
+    const GEMINI_DISCOVERY_INTERVAL_MS = 5 * 24 * 60 * 60 * 1000; // 5 ngày mới tự động dò lại 1 lần
+    const GEMINI_FALLBACK_RETRY_MS = 30 * 60 * 1000; // Nếu lần trước lỗi mạng (dùng dự phòng), thử lại sau 30 phút
     let autoUpdateGemini = localStorage.getItem("AUTO_UPDATE_GEMINI_FREE") !== "false";
     let selectedFreeGeminiModel = localStorage.getItem("PREFERRED_GEMINI_FREE_MODEL") || "";
     let discoveredFreeModels = [];
     let activeFreeGeminiModel = "";
+
+    function loadCachedGeminiDiscovery() {
+      try {
+        const raw = localStorage.getItem(GEMINI_DISCOVERY_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.snapshot || !Array.isArray(parsed.snapshot.models) || parsed.snapshot.models.length === 0) {
+          return null;
+        }
+        const savedAt = Number(parsed.savedAt) || 0;
+        const ttl = parsed.snapshot.source === "live-api"
+          ? GEMINI_DISCOVERY_INTERVAL_MS
+          : GEMINI_FALLBACK_RETRY_MS;
+        return {
+          savedAt,
+          snapshot: parsed.snapshot,
+          isFresh: savedAt > 0 && (Date.now() - savedAt) < ttl
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function saveCachedGeminiDiscovery(snapshot, preserveSavedAt = false) {
+      if (!snapshot || !Array.isArray(snapshot.models) || snapshot.models.length === 0) return;
+      try {
+        const existing = preserveSavedAt ? loadCachedGeminiDiscovery() : null;
+        const savedAt = existing && existing.savedAt ? existing.savedAt : Date.now();
+        localStorage.setItem(
+          GEMINI_DISCOVERY_CACHE_KEY,
+          JSON.stringify({ savedAt, snapshot })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
 
     // --- KHỞI TẠO CÁC PHẦN TỬ UI SAU KHI DOM LOADED ---
     document.addEventListener("DOMContentLoaded", () => {
@@ -1017,15 +1056,15 @@
       const autoToggle = document.getElementById("autoUpdateGeminiToggle");
       if (autoToggle) autoToggle.checked = autoUpdateGemini;
 
-      // Tự động dò phiên bản Gemini miễn phí mới nhất ngay khi mở ứng dụng
+      // Dò phiên bản Gemini miễn phí (dùng cache 5 ngày nếu chưa hết hạn, không gọi API thừa)
       fetchGeminiFreeModels(false);
 
-      // Tự động kiểm tra lại mỗi 15 phút để cập nhật bản mới ngay khi Google phát hành
+      // Nếu tab mở liên tục nhiều ngày, chỉ kiểm tra lại cache khi đã đủ 5 ngày
       setInterval(() => {
         if (autoUpdateGemini) {
-          fetchGeminiFreeModels(true, true);
+          fetchGeminiFreeModels(false, true);
         }
-      }, 15 * 60 * 1000);
+      }, 6 * 60 * 60 * 1000);
 
       // Mặc định load và dựng luôn preset đầu tiên để người dùng xoay thử ngay
       document.getElementById("promptInput").value = PRESETS[0].text;
@@ -2499,6 +2538,82 @@
       function computeSmartVertexLabelPosition(v) {
         const pos = new THREE.Vector3(v.rx, v.ry, v.rz);
         const neighbors = adjacencyMap[v.id] || [];
+
+        // Trong 2D: đặt nhãn vào chính giữa góc trống rộng nhất giữa tất cả các tia đi qua đỉnh
+        // (gồm cả cạnh nối trực tiếp lẫn cạnh liền đi xuyên qua giao điểm O!)
+        if (is2D) {
+          const rayAngles = [];
+          neighbors.forEach(nb => {
+            const dx = nb.rx - v.rx;
+            const dy = nb.ry - v.ry;
+            if (dx * dx + dy * dy > 1e-6) {
+              rayAngles.push(Math.atan2(dy, dx));
+            }
+          });
+          // Kiểm tra thêm các đoạn thẳng đi xuyên qua đỉnh v (vd vẽ liền A->C, B->D cắt tại O)
+          edges.forEach(e => {
+            if (e.from === v.id || e.to === v.id) return;
+            const pA = vertexMap[e.from];
+            const pB = vertexMap[e.to];
+            if (!pA || !pB) return;
+            const abx = pB.rx - pA.rx;
+            const aby = pB.ry - pA.ry;
+            const abLenSq = abx * abx + aby * aby;
+            if (abLenSq < 1e-6) return;
+            const t = ((v.rx - pA.rx) * abx + (v.ry - pA.ry) * aby) / abLenSq;
+            if (t > 0.02 && t < 0.98) {
+              const px = pA.rx + t * abx;
+              const py = pA.ry + t * aby;
+              if (Math.hypot(v.rx - px, v.ry - py) < 0.1) {
+                rayAngles.push(Math.atan2(pA.ry - v.ry, pA.rx - v.rx));
+                rayAngles.push(Math.atan2(pB.ry - v.ry, pB.rx - v.rx));
+              }
+            }
+          });
+
+          let outDir = new THREE.Vector3(0, 1, 0);
+          if (rayAngles.length >= 2) {
+            rayAngles.sort((a, b) => a - b);
+            // Gộp các tia gần trùng góc (< 5 độ)
+            const uniqueAngles = [];
+            for (const ang of rayAngles) {
+              if (uniqueAngles.length === 0 || ang - uniqueAngles[uniqueAngles.length - 1] > 0.09) {
+                uniqueAngles.push(ang);
+              }
+            }
+            if (uniqueAngles.length >= 2 && (uniqueAngles[0] + Math.PI * 2 - uniqueAngles[uniqueAngles.length - 1]) < 0.09) {
+              uniqueAngles.pop();
+            }
+
+            if (uniqueAngles.length >= 2) {
+              let bestGap = -1;
+              let bestMid = 0;
+              for (let i = 0; i < uniqueAngles.length; i++) {
+                const a1 = uniqueAngles[i];
+                const a2 = i + 1 < uniqueAngles.length ? uniqueAngles[i + 1] : uniqueAngles[0] + Math.PI * 2;
+                const gap = a2 - a1;
+                if (gap > bestGap) {
+                  bestGap = gap;
+                  bestMid = a1 + gap * 0.5;
+                }
+              }
+              outDir.set(Math.cos(bestMid), Math.sin(bestMid), 0).normalize();
+            } else if (uniqueAngles.length === 1) {
+              outDir.set(-Math.cos(uniqueAngles[0]), -Math.sin(uniqueAngles[0]), 0).normalize();
+            }
+          } else if (rayAngles.length === 1) {
+            outDir.set(-Math.cos(rayAngles[0]), -Math.sin(rayAngles[0]), 0).normalize();
+          } else {
+            const fromCenter = new THREE.Vector3().subVectors(pos, figCenter);
+            fromCenter.z = 0;
+            if (fromCenter.length() > 0.15) outDir.copy(fromCenter).normalize();
+            else outDir.set(0.55, 0.83, 0).normalize();
+          }
+
+          const labelOffset = rayAngles.length >= 4 ? 0.36 : 0.33;
+          return pos.addScaledVector(outDir, labelOffset);
+        }
+
         const incidentSum = new THREE.Vector3(0, 0, 0);
 
         neighbors.forEach(nb => {
@@ -2518,14 +2633,8 @@
           if (fromCenter.length() > 0.15) {
             outDir.copy(fromCenter).normalize();
           } else {
-            outDir.set(is2D ? 0.35 : 0.55, -0.78, is2D ? 0 : 0.35).normalize();
+            outDir.set(0.55, -0.78, 0.35).normalize();
           }
-        }
-
-        if (is2D) {
-          outDir.z = 0;
-          if (outDir.lengthSq() < 1e-4) outDir.set(0, 1, 0);
-          else outDir.normalize();
         }
 
         const labelOffset = 0.34;
@@ -3146,8 +3255,14 @@
       }
 
       if (summaryEl) {
-        const checkedTime = snapshot.lastCheckedAt
-          ? new Date(snapshot.lastCheckedAt).toLocaleTimeString("vi-VN", { hour12: false })
+        const checkedDate = snapshot.lastCheckedAt
+          ? new Date(snapshot.lastCheckedAt).toLocaleString("vi-VN", {
+              day: "2-digit",
+              month: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false
+            })
           : "";
         const paidFiltered = snapshot.excludedPaidCount || 0;
         const newNameCount = (snapshot.newlyNamedDetected || []).length;
@@ -3156,7 +3271,7 @@
           `Tìm thấy ${discoveredFreeModels.length} bản miễn phí`,
           paidFiltered > 0 ? `đã lọc ${paidFiltered} bản trả phí` : null,
           newNameCount > 0 ? `${newNameCount} bản tên mới` : null,
-          checkedTime ? `(${sourceLabel} • ${checkedTime})` : `(${sourceLabel})`
+          checkedDate ? `(${sourceLabel} • ${checkedDate} • chu kỳ 5 ngày)` : `(${sourceLabel} • chu kỳ 5 ngày)`
         ].filter(Boolean);
         summaryEl.textContent = parts.join(" • ");
         if (snapshot.warning) {
@@ -3165,8 +3280,16 @@
       }
     }
 
-    // Gọi server tự động dò danh sách phiên bản Gemini miễn phí mới nhất
+    // Gọi server tự động dò danh sách phiên bản Gemini miễn phí mới nhất (tối đa 5 ngày 1 lần trừ khi bấm "Dò bản mới")
     async function fetchGeminiFreeModels(forceRefresh = false, silent = false) {
+      if (!forceRefresh) {
+        const cached = loadCachedGeminiDiscovery();
+        if (cached && cached.isFresh) {
+          renderGeminiDiscoveryUI(cached.snapshot);
+          return;
+        }
+      }
+
       const btn = document.getElementById("refreshGeminiModelsBtn");
       const icon = document.getElementById("refreshGeminiIcon");
       const summaryEl = document.getElementById("geminiDiscoverySummary");
@@ -3185,6 +3308,7 @@
           throw new Error(errData.error || `HTTP ${res.status}`);
         }
         const snapshot = await res.json();
+        saveCachedGeminiDiscovery(snapshot, false);
         renderGeminiDiscoveryUI(snapshot);
 
         if (snapshot.autoUpdated || (prevActive && activeFreeGeminiModel && prevActive !== activeFreeGeminiModel)) {
@@ -3193,7 +3317,7 @@
           );
         } else if (!silent) {
           logConsole(
-            `Đã dò được ${snapshot.models.length} phiên bản Gemini miễn phí (loại ${snapshot.excludedPaidCount || 0} bản trả phí). Đang chọn: ${activeFreeGeminiModel}.`
+            `Đã dò được ${snapshot.models.length} phiên bản Gemini miễn phí (loại ${snapshot.excludedPaidCount || 0} bản trả phí). Đang chọn: ${activeFreeGeminiModel}. Lần dò tự động tiếp theo sau 5 ngày.`
           );
         }
       } catch (err) {

@@ -21,6 +21,7 @@ import {
   withTimeout,
   type DiscoverySnapshot,
 } from "./geminiModelDiscovery.js";
+import { solveGeometryConstraints } from "./geometrySolver.js";
 import { extractWordContent } from "./wordExtractor.js";
 
 // Compatible with both Express Request/Response and Vercel Node.js Serverless Req/Res
@@ -161,6 +162,12 @@ Cấu trúc JSON bắt buộc:
   ],
   "solids": [
     { "type": "cone", "apex": { "x": 0, "y": 4, "z": 0 }, "baseCenter": { "x": 0, "y": 0, "z": 0 }, "radius": 3, "color": "#38bdf8", "opacity": 0.16 }
+  ],
+  "constraints": [
+    { "type": "midpoint", "point": "M", "of": ["B", "C"] },
+    { "type": "foot", "point": "H", "from": "A", "line": ["B", "C"] },
+    { "type": "bisector_intersection", "point": "D", "vertex": "A", "ray1": "B", "ray2": "C", "line": ["B", "C"] },
+    { "type": "intersection", "point": "O", "line1": ["A", "C"], "line2": ["B", "D"] }
   ]
 }
 
@@ -201,6 +208,9 @@ Quy tắc tính toán tọa độ & NGUYÊN TẮC TỐI THƯỢNG — CHỈ TRÌ
    - CHỈ ký hiệu thêm góc vuông / cạnh bằng nhau / góc bằng nhau thực sự có trong giả thiết đề bài (vd đề cho SA ⊥ (ABCD) -> có thể ký hiệu góc vuông SA ⊥ AB, SA ⊥ AD).
 4. Với hình 2D (Tam giác, Đường tròn, Hình chữ nhật, Hình bình hành, Hình thang...):
    - "dimension": "2D", đặt tất cả z = 0, dùng mặt phẳng XY. "solids": [].
+   - BẮT BUỘC CHÍNH XÁC TUYỆT ĐỐI CHO GIAO ĐIỂM 2 ĐƯỜNG THẲNG, TRUNG ĐIỂM, CHÂN ĐƯỜNG CAO & PHÂN GIÁC:
+     + Khi có giao điểm O của 2 đường thẳng AB và CD (kể cả cắt bên trong như hai đường chéo AC ∩ BD = O, hay kéo dài cắt nhau bên ngoài như AB ∩ CD = E): PHẢI giải đúng hệ phương trình đường thẳng để tính tọa độ O VÀ BẮT BUỘC khai báo { "type": "intersection", "point": "O", "line1": ["A", "B"], "line2": ["C", "D"] } trong mảng "constraints" (lưu ý: line1 và line2 ghi 2 điểm xác định mỗi đường thẳng, KHÔNG chứa chính điểm O!).
+     + Tương tự, với trung điểm M của BC -> thêm { "type": "midpoint", "point": "M", "of": ["B", "C"] }; chân đường cao H từ A xuống BC -> thêm { "type": "foot", "point": "H", "from": "A", "line": ["B", "C"] }; chân phân giác D của ∠BAC trên BC -> thêm { "type": "bisector_intersection", "point": "D", "vertex": "A", "ray1": "B", "ray2": "C", "line": ["B", "C"] }. Khai báo các ràng buộc theo thứ tự phụ thuộc (trung điểm/chân đường cao trước, giao điểm sau). Nếu không có ràng buộc nào, để "constraints": [].
    - Kiểm tra rà soát lần cuối trước khi trả JSON: Mọi điểm, đoạn thẳng, nhãn số, ký hiệu góc vuông, ký hiệu góc bằng nhau, ký hiệu đoạn bằng nhau, ký hiệu song song trên hình đều PHẢI tương ứng 1-1 với giả thiết đề bài — không thiếu giả thiết nào và tuyệt đối không thừa yếu tố ngoài giả thiết!
 5. QUY TẮC BẮT BUỘC CHO HÌNH TRÒN XOAY (NÓN, TRỤ, CẦU, NỬA HÌNH CẦU / BÁN CẦU, CHỎM CẦU, NÓN CỤT):
    - KHÔNG BAO GIỜ xấp xỉ hình tròn xoay hay đường tròn đáy bằng đa giác (không tự tạo đỉnh thừa C, D, E... trên vành tròn).
@@ -321,6 +331,12 @@ export async function handleGetGeminiModels(req: ApiRequestLike, res: ApiRespons
       listTimeoutMs: isVercel ? 3500 : 5000,
       probeTimeoutMs: isVercel ? 2500 : 3500,
     });
+    if (forceRefresh || snapshot.source !== "live-api") {
+      res.setHeader?.("Cache-Control", "no-store");
+    } else {
+      // Cache for 5 days (432000s) across browser & Vercel Edge CDN
+      res.setHeader?.("Cache-Control", "public, max-age=432000, s-maxage=432000, stale-while-revalidate=86400");
+    }
     sendJson(res, 200, snapshot);
   } catch (error: any) {
     console.error("Gemini Model Discovery Error:", error);
@@ -649,6 +665,26 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
     let cleanJson = responseText.trim();
     if (cleanJson.startsWith("```")) {
       cleanJson = cleanJson.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
+    }
+
+    // Chạy bộ giải hình học giải tích (đảm bảo giao điểm 2 đường thẳng, trung điểm, chân đường cao, phân giác chính xác 100%)
+    try {
+      const firstBrace = cleanJson.indexOf("{");
+      const lastBrace = cleanJson.lastIndexOf("}");
+      const jsonSlice =
+        firstBrace !== -1 && lastBrace > firstBrace
+          ? cleanJson.slice(firstBrace, lastBrace + 1)
+          : cleanJson;
+      const parsedGeo = JSON.parse(jsonSlice);
+      if (parsedGeo && typeof parsedGeo === "object" && Array.isArray(parsedGeo.vertices)) {
+        const solverContext = [trimmedPrompt, extractedAttachmentText]
+          .filter(Boolean)
+          .join("\n");
+        solveGeometryConstraints(parsedGeo, solverContext);
+        cleanJson = JSON.stringify(parsedGeo);
+      }
+    } catch {
+      // Giữ nguyên cleanJson để client fallback parser xử lý nếu JSON có lỗi nhỏ
     }
 
     sendJson(res, 200, {
