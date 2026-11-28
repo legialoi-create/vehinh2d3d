@@ -3310,7 +3310,14 @@
           let finalDataUrl = rawDataUrl;
           let finalMime = file.type === "image/jpg" ? "image/jpeg" : file.type;
 
-          if (targetW > maxSide || targetH > maxSide || !/^image\/(png|jpeg|webp|gif)$/.test(finalMime)) {
+          // Tự động thu gọn & nén ảnh nếu độ phân giải > 1600px hoặc dung lượng > 1.8MB (đảm bảo chạy mượt dưới giới hạn 4.5MB của Vercel)
+          const needsCompression =
+            targetW > maxSide ||
+            targetH > maxSide ||
+            rawDataUrl.length > 2_200_000 ||
+            !/^image\/(png|jpeg|webp|gif)$/.test(finalMime);
+
+          if (needsCompression) {
             const scale = Math.min(1, maxSide / Math.max(targetW, targetH));
             targetW = Math.max(1, Math.round(targetW * scale));
             targetH = Math.max(1, Math.round(targetH * scale));
@@ -3322,7 +3329,7 @@
             ctx.fillRect(0, 0, targetW, targetH);
             ctx.drawImage(img, 0, 0, targetW, targetH);
             finalMime = "image/jpeg";
-            finalDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+            finalDataUrl = canvas.toDataURL("image/jpeg", 0.88);
           }
 
           const base64 = (finalDataUrl.split(",")[1] || "").trim();
@@ -3476,6 +3483,15 @@
         }
 
         if (!res.ok) {
+          if (res.status === 413) {
+            throw new Error(data.error || "Tệp đính kèm quá lớn (vượt giới hạn 4.5MB trên Vercel). Vui lòng nén ảnh/PDF nhỏ hơn rồi thử lại.");
+          }
+          if (res.status === 504) {
+            throw new Error(data.error || "Máy chủ hết thời gian chờ phản hồi AI (504). Vui lòng bấm tạo hình lại.");
+          }
+          if (res.status === 404) {
+            throw new Error(data.error || "Không tìm thấy API trên server (404). Hãy đảm bảo đã deploy đủ thư mục /api và tệp vercel.json.");
+          }
           throw new Error(data.error || `Server trả về lỗi ${res.status}`);
         }
 
