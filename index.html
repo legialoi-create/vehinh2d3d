@@ -299,7 +299,17 @@
           </div>
         </div>
 
-        <!-- 3. QUICK EXAMPLE PRESETS -->
+        <!-- 3. GENERATE BUTTON -->
+        <button
+          id="generateBtn"
+          class="w-full py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] text-white shadow-lg shadow-blue-600/25 flex items-center justify-center space-x-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <i class="fa-solid fa-play" id="generateIcon"></i>
+          <span id="generateBtnText">Tạo Hình Đồ Họa</span>
+          <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded font-mono font-normal">Ctrl+Enter</span>
+        </button>
+
+        <!-- 4. QUICK EXAMPLE PRESETS -->
         <div class="space-y-2">
           <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
             <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
@@ -352,16 +362,6 @@
             </button>
           </div>
         </div>
-
-        <!-- 4. GENERATE BUTTON -->
-        <button
-          id="generateBtn"
-          class="w-full py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] text-white shadow-lg shadow-blue-600/25 flex items-center justify-center space-x-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <i class="fa-solid fa-play" id="generateIcon"></i>
-          <span id="generateBtnText">Tạo Hình Đồ Họa</span>
-          <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded font-mono font-normal">Ctrl+Enter</span>
-        </button>
 
         <!-- 5. ERROR & LOG CONSOLE -->
         <div class="border border-slate-800 rounded-xl bg-slate-950/90 overflow-hidden">
