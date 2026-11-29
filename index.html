@@ -841,6 +841,37 @@
         </div>
       </div>
 
+      <!-- Hướng dẫn cấp phép tên miền Vercel trên Firebase (chỉ hiện khi gặp lỗi auth/unauthorized-domain) -->
+      <div id="learningAuthDomainHelp" class="hidden px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11.5px] text-amber-950 space-y-1.5 shrink-0">
+        <div class="font-bold flex items-center gap-1.5 text-amber-900">
+          <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+          <span>Cần thêm tên miền Vercel này vào Firebase để đăng nhập Google:</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <code id="learningUnauthorizedHost" class="px-2 py-0.5 rounded bg-white border border-amber-300 font-mono text-[11px] font-bold text-slate-800"></code>
+          <button
+            type="button"
+            id="btnCopyUnauthorizedHost"
+            class="px-2 py-0.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold transition"
+          >
+            Sao chép tên miền
+          </button>
+          <a
+            id="linkFirebaseAuthSettings"
+            href="https://console.firebase.google.com/project/sunlit-watch-307pf/authentication/settings"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-2 py-0.5 rounded-md bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold transition inline-flex items-center gap-1"
+          >
+            <span>Mở Firebase Auth Settings</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+          </a>
+        </div>
+        <div class="text-[11px] text-amber-800 leading-snug">
+          Trong trang Firebase mở ra → chọn tab <b>Authorized domains</b> → bấm <b>Add domain</b> → dán tên miền trên → lưu lại rồi bấm Đăng nhập Google lại. (Trong lúc chờ, bộ nhớ AI vẫn tự lưu bình thường trên trình duyệt này).
+        </div>
+      </div>
+
       <!-- Ô dạy thêm quy tắc thủ công (chỉ hiện ở tab Quy tắc) -->
       <div id="manualRuleFormRow" class="flex items-center gap-1.5 shrink-0">
         <input
@@ -5371,12 +5402,36 @@
         });
       }
 
+      document.getElementById("btnCopyUnauthorizedHost")?.addEventListener("click", () => {
+        const hostText = document.getElementById("learningUnauthorizedHost")?.textContent || window.location.hostname;
+        navigator.clipboard?.writeText(hostText).then(() => {
+          showLearningToast(`Đã sao chép tên miền: ${hostText}`);
+        }).catch(() => {
+          showLearningToast(`Hãy tự copy tên miền: ${hostText}`);
+        });
+      });
+
       document.getElementById("btnLearningGoogleLogin")?.addEventListener("click", async () => {
+        const domainHelpEl = document.getElementById("learningAuthDomainHelp");
+        if (domainHelpEl) domainHelpEl.classList.add("hidden");
         try {
-          await window.GeometryLearningMemory?.signInWithGoogle();
-          showLearningToast("Đăng nhập thành công — đang đồng bộ bộ nhớ AI lên đám mây!");
+          const user = await window.GeometryLearningMemory?.signInWithGoogle();
+          if (user) {
+            showLearningToast("Đăng nhập thành công — đang đồng bộ bộ nhớ AI lên đám mây!");
+          } else {
+            showLearningToast("Đang chuyển hướng đăng nhập Google...");
+          }
         } catch (err) {
-          showLearningToast(`Không thể đăng nhập Google: ${err?.message || err}`, true);
+          if (err && err.code === "auth/unauthorized-domain") {
+            const hostEl = document.getElementById("learningUnauthorizedHost");
+            const linkEl = document.getElementById("linkFirebaseAuthSettings");
+            if (hostEl) hostEl.textContent = err.host || window.location.hostname;
+            if (linkEl && err.consoleUrl) linkEl.href = err.consoleUrl;
+            if (domainHelpEl) domainHelpEl.classList.remove("hidden");
+            showLearningToast("Tên miền Vercel chưa được cấp phép trong Firebase Auth.", true);
+          } else {
+            showLearningToast(err?.message || "Không thể đăng nhập Google.", true);
+          }
         }
       });
 

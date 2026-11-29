@@ -1,9 +1,11 @@
 import { initializeApp } from "firebase/app";
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from "firebase/auth";
@@ -183,6 +185,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 
 function handleFirestoreError(
   error: unknown,
@@ -399,6 +402,11 @@ class GeometryLearningMemoryManager {
     void testConnection().then((ok) => {
       this.cloudConnected = ok;
       this.notify();
+    });
+
+    // Complete pending redirect sign-in on standalone domains (e.g. Vercel mobile/Safari)
+    void getRedirectResult(auth).catch((err) => {
+      console.warn("Firebase redirect sign-in check:", err?.code || err?.message);
     });
 
     onAuthStateChanged(auth, (user) => {
@@ -624,11 +632,65 @@ class GeometryLearningMemoryManager {
     }
   }
 
+  public getFirebaseConsoleAuthUrl(): string {
+    return `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
+  }
+
+  public getFirebaseProjectId(): string {
+    return firebaseConfig.projectId;
+  }
+
   public async signInWithGoogle(): Promise<LearningMemorySnapshot["user"]> {
-    const result = await signInWithPopup(auth, googleProvider);
-    this.currentUser = result.user;
-    this.notify();
-    return this.getSnapshot().user;
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      this.currentUser = result.user;
+      this.notify();
+      return this.getSnapshot().user;
+    } catch (err: any) {
+      const code = String(err?.code || "");
+      const isTopWindow = typeof window !== "undefined" && window.self === window.top;
+
+      // Fallback to redirect ONLY when popup is blocked on standalone deployments (e.g. Vercel mobile/Safari)
+      if (
+        isTopWindow &&
+        (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment")
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
+
+      if (code === "auth/unauthorized-domain") {
+        const host = typeof window !== "undefined" ? window.location.hostname : "";
+        const wrapped: any = new Error(
+          `Tên miền "${host}" chưa được cấp phép trong Firebase Authentication (auth/unauthorized-domain). Hãy thêm tên miền này vào mục Authorized domains của dự án ${firebaseConfig.projectId}.`
+        );
+        wrapped.code = "auth/unauthorized-domain";
+        wrapped.host = host;
+        wrapped.projectId = firebaseConfig.projectId;
+        wrapped.consoleUrl = this.getFirebaseConsoleAuthUrl();
+        throw wrapped;
+      }
+
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        const wrapped: any = new Error("Bạn đã đóng cửa sổ đăng nhập Google trước khi hoàn tất.");
+        wrapped.code = code;
+        throw wrapped;
+      }
+
+      if (code === "auth/popup-blocked") {
+        const wrapped: any = new Error("Trình duyệt đang chặn cửa sổ bật lên (popup). Vui lòng cho phép popup cho trang này rồi thử lại.");
+        wrapped.code = code;
+        throw wrapped;
+      }
+
+      if (code === "auth/network-request-failed") {
+        const wrapped: any = new Error("Lỗi kết nối mạng khi đăng nhập Google. Vui lòng kiểm tra Internet và thử lại.");
+        wrapped.code = code;
+        throw wrapped;
+      }
+
+      throw err;
+    }
   }
 
   public async signOutUser(): Promise<void> {
