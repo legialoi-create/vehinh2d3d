@@ -349,11 +349,11 @@
         <!-- 3. GENERATE BUTTON -->
         <button
           id="generateBtn"
-          class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-blue-600 via-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] text-white shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/25 flex items-center justify-center space-x-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          class="w-full py-2.5 px-3.5 rounded-xl font-bold text-[13px] tracking-wide bg-gradient-to-r from-sky-500 via-blue-600 to-teal-500 hover:from-sky-400 hover:via-blue-500 hover:to-teal-400 active:scale-[0.99] text-white shadow-md shadow-sky-500/25 hover:shadow-lg hover:shadow-blue-500/30 ring-1 ring-inset ring-white/20 flex items-center justify-center gap-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <i class="fa-solid fa-play" id="generateIcon"></i>
+          <i class="fa-solid fa-play text-[11px]" id="generateIcon"></i>
           <span id="generateBtnText">Tạo Hình Đồ Họa</span>
-          <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-md font-mono font-medium">Ctrl+Enter</span>
+          <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded font-mono font-medium">Ctrl+Enter</span>
         </button>
 
         <!-- 4. MENU THẢ: MẪU ĐỀ TOÁN NHANH & NHẬT KÝ HỆ THỐNG -->
@@ -4671,11 +4671,11 @@
       btn.disabled = isLoading;
       if (isLoading) {
         text.textContent = "Đang xử lý...";
-        icon.className = "fa-solid fa-spinner animate-spin";
+        icon.className = "fa-solid fa-spinner animate-spin text-[11px]";
         statusText.textContent = message;
       } else {
         text.textContent = "Tạo Hình Đồ Họa";
-        icon.className = "fa-solid fa-play";
+        icon.className = "fa-solid fa-play text-[11px]";
         statusText.textContent = message;
       }
     }
