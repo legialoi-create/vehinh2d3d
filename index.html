@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vẽ Hình Học AI 3D - Google Gemini & Three.js</title>
 
-  <!-- Google Fonts: Plus Jakarta Sans (Vietnamese-ready UI) & JetBrains Mono -->
+  <!-- Google Fonts: Tinos (Times New Roman metric-compatible Vietnamese fallback) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,8 +17,9 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+            sans: ['"Times New Roman"', 'Times', '"Tinos"', 'serif'],
+            serif: ['"Times New Roman"', 'Times', '"Tinos"', 'serif'],
+            mono: ['"Times New Roman"', 'Times', '"Tinos"', 'serif']
           }
         }
       }
@@ -34,11 +35,16 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
 
   <style>
+    /* Đồng bộ toàn bộ phông chữ giao diện về Times New Roman (không ảnh hưởng icon FontAwesome) */
+    html, body, button, input, select, textarea, pre, code {
+      font-family: "Times New Roman", Times, "Tinos", serif;
+    }
+
     /* Custom styling for vertex labels rendered by CSS2DRenderer (clean textbook halo typography, no bulky opaque boxes) */
     .vertex-label-pill {
       background: transparent;
       color: #fbbf24;
-      font-family: "Cambria Math", "Times New Roman", "Segoe UI", serif;
+      font-family: "Times New Roman", Times, "Tinos", serif;
       font-weight: 700;
       font-size: 15px;
       line-height: 1;
@@ -70,7 +76,7 @@
     .edge-label-pill {
       background: transparent;
       color: #7dd3fc;
-      font-family: "Segoe UI", Arial, sans-serif;
+      font-family: "Times New Roman", Times, "Tinos", serif;
       font-weight: 600;
       font-size: 12px;
       line-height: 1;
@@ -4936,8 +4942,8 @@
           const fontSize = Math.round((isVertex ? 15 : 12) * dpr);
           ctx.save();
           ctx.font = isVertex
-            ? `700 ${fontSize}px "Cambria Math", "Times New Roman", "Segoe UI", serif`
-            : `700 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+            ? `700 ${fontSize}px "Times New Roman", Times, "Tinos", serif`
+            : `700 ${fontSize}px "Times New Roman", Times, "Tinos", serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.lineJoin = "round";
@@ -5226,7 +5232,7 @@
           const sizeXml = opts.size ? `<w:sz w:val="${opts.size}"/><w:szCs w:val="${opts.size}"/>` : '<w:sz w:val="24"/><w:szCs w:val="24"/>';
           const alignXml = opts.align ? `<w:jc w:val="${opts.align}"/>` : "";
           const spacingXml = `<w:spacing w:before="${opts.before ?? 60}" w:after="${opts.after ?? 100}" w:line="276" w:lineRule="auto"/>`;
-          return `<w:p><w:pPr>${alignXml}${spacingXml}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${boldXml}${italicXml}${colorXml}${sizeXml}</w:rPr><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r></w:p>`;
+          return `<w:p><w:pPr>${alignXml}${spacingXml}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${boldXml}${italicXml}${colorXml}${sizeXml}</w:rPr><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r></w:p>`;
         };
 
         const bodyParts = [];
@@ -5273,7 +5279,7 @@
             `<w:tc><w:tcPr><w:tcW w:w="${colW}" w:type="dxa"/>` +
             (isHeader ? `<w:shd w:val="clear" w:color="auto" w:fill="E2E8F0"/>` : "") +
             `<w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar></w:tcPr>` +
-            `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${isHeader ? "<w:b/>" : ""}<w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr><w:t>${xmlEscape(text)}</w:t></w:r></w:p></w:tc>`;
+            `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${isHeader ? "<w:b/>" : ""}<w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr><w:t>${xmlEscape(text)}</w:t></w:r></w:p></w:tc>`;
 
           const rowsXml = [];
           rowsXml.push(`<w:tr>${headers.map(h => makeCell(h, true)).join("")}</w:tr>`);
@@ -5475,14 +5481,14 @@
         ctx.fillRect(0, 114, pageW, 4);
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = 'bold 34px "Segoe UI", Arial, sans-serif';
+        ctx.font = 'bold 34px "Times New Roman", Times, "Tinos", serif';
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         const headerTitle = title.length > 54 ? title.slice(0, 52) + "…" : title;
         ctx.fillText(headerTitle, margin, 52);
 
         ctx.fillStyle = "#94a3b8";
-        ctx.font = '500 20px "Segoe UI", Arial, sans-serif';
+        ctx.font = '500 20px "Times New Roman", Times, "Tinos", serif';
         ctx.fillText(`Mô hình Hình học ${dimension}  •  Xuất ngày ${new Date().toLocaleString("vi-VN")}`, margin, 90);
 
         let y = 160;
@@ -5490,12 +5496,12 @@
         // Phần 1: Đề bài toán hình học
         if (promptText) {
           ctx.fillStyle = "#0f172a";
-          ctx.font = 'bold 25px "Segoe UI", Arial, sans-serif';
+          ctx.font = 'bold 25px "Times New Roman", Times, "Tinos", serif';
           ctx.textBaseline = "top";
           ctx.fillText("1. Đề bài toán hình học", margin, y);
           y += 38;
 
-          ctx.font = '400 22px "Segoe UI", Arial, sans-serif';
+          ctx.font = '400 22px "Times New Roman", Times, "Tinos", serif';
           const promptLines = wrapCanvasLines(ctx, promptText, contentW - 36).slice(0, 8);
           const boxH = promptLines.length * 32 + 28;
           drawRoundedRectPath(ctx, margin, y, contentW, boxH, 12);
@@ -5515,7 +5521,7 @@
         // Phần 2: Hình vẽ minh họa 3D/2D
         let secNum = promptText ? 2 : 1;
         ctx.fillStyle = "#0f172a";
-        ctx.font = 'bold 25px "Segoe UI", Arial, sans-serif';
+        ctx.font = 'bold 25px "Times New Roman", Times, "Tinos", serif';
         ctx.textBaseline = "top";
         ctx.fillText(`${secNum}. Hình vẽ minh họa (${dimension})`, margin, y);
         y += 38;
@@ -5549,13 +5555,13 @@
         // Phần 3: Mô tả thiết lập tọa độ
         if (description && y < pageH - 180) {
           ctx.fillStyle = "#0f172a";
-          ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
+          ctx.font = 'bold 24px "Times New Roman", Times, "Tinos", serif';
           ctx.fillText(`${secNum}. Thiết lập tọa độ & kích thước`, margin, y);
           y += 34;
           secNum++;
 
           ctx.fillStyle = "#334155";
-          ctx.font = '400 21px "Segoe UI", Arial, sans-serif';
+          ctx.font = '400 21px "Times New Roman", Times, "Tinos", serif';
           const descLines = wrapCanvasLines(ctx, description, contentW).slice(0, 4);
           descLines.forEach((line, idx) => {
             ctx.fillText(line, margin, y + idx * 30);
@@ -5566,7 +5572,7 @@
         // Phần 4: Lưới tọa độ các đỉnh (gọn gàng, tự chia cột)
         if (vertices.length > 0 && y < pageH - 110) {
           ctx.fillStyle = "#0f172a";
-          ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
+          ctx.font = 'bold 24px "Times New Roman", Times, "Tinos", serif';
           ctx.fillText(`${secNum}. Tọa độ các đỉnh`, margin, y);
           y += 36;
 
@@ -5593,7 +5599,7 @@
               ? `${v.id}(${v.x}, ${v.y})`
               : `${v.id}(${v.x}, ${v.y}, ${v.z ?? 0})`;
             ctx.fillStyle = "#0f172a";
-            ctx.font = '600 20px "Consolas", "Segoe UI", monospace';
+            ctx.font = '600 20px "Times New Roman", Times, "Tinos", serif';
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(coordStr, cx + cellW / 2, cy + cellH / 2);
@@ -5602,7 +5608,7 @@
 
         // Chân trang
         ctx.fillStyle = "#94a3b8";
-        ctx.font = '400 17px "Segoe UI", Arial, sans-serif';
+        ctx.font = '400 17px "Times New Roman", Times, "Tinos", serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
         ctx.fillText("Vẽ Hình Học Toán Học AI 3D — Tài liệu xuất tự động chuẩn khổ A4", pageW / 2, pageH - 26);
