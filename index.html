@@ -4335,8 +4335,11 @@
       }
     }
 
+    let isGeneratingGeometry = false;
+
     // Hàm gọi Gemini API chính (qua Server Backend với bản Gemini miễn phí mới nhất)
     async function generateGeometryFromAI() {
+      if (isGeneratingGeometry || isFeedbackBusy) return;
       const promptInputEl = document.getElementById("promptInput");
       const promptText = promptInputEl.value.trim();
 
@@ -4344,6 +4347,8 @@
         logConsole("Vui lòng nhập đề bài, dán ảnh (Ctrl+V) hoặc tải lên tệp Ảnh / Word / PDF trước khi tạo hình.", "warn");
         return;
       }
+
+      isGeneratingGeometry = true;
 
       const targetModelLabel = autoUpdateGemini
         ? (activeFreeGeminiModel || "bản miễn phí mới nhất")
@@ -4442,15 +4447,18 @@
         }
 
         // Dựng hình Three.js từ dữ liệu JSON thu được
-        if (jsonResult) {
-          resetFeedbackChatSession();
-          renderGeometryFromJSON(jsonResult);
-          setLoadingState(false, `Hoàn tất (${data.modelUsed || activeFreeGeminiModel || "Gemini"})`);
+        if (!jsonResult) {
+          throw new Error("Không phân tích được dữ liệu JSON hình học từ AI. Vui lòng thử lại.");
         }
+        resetFeedbackChatSession();
+        renderGeometryFromJSON(jsonResult);
+        setLoadingState(false, `Hoàn tất (${data.modelUsed || activeFreeGeminiModel || "Gemini"})`);
 
       } catch (err) {
         logConsole(`LỖI TIẾN TRÌNH: ${err.message}`, "error");
         setLoadingState(false, "Gặp lỗi xử lý!");
+      } finally {
+        isGeneratingGeometry = false;
       }
     }
 
@@ -4565,18 +4573,21 @@
     }
 
     async function sendGeometryFeedbackToAI() {
-      if (isFeedbackBusy) return;
+      if (isFeedbackBusy || isGeneratingGeometry) return;
       const feedbackInputEl = document.getElementById("feedbackInput");
       const feedbackText = (feedbackInputEl?.value || "").trim();
       if (!feedbackText) return;
 
       if (!currentGeometryData || !Array.isArray(currentGeometryData.vertices)) {
+        const warnMsg = "Chưa có hình vẽ hiện tại để sửa. Hãy tạo hình hoặc chọn một mẫu trước.";
         feedbackChatHistory.push({
           role: "assistant",
-          text: "Chưa có hình vẽ hiện tại để sửa. Hãy tạo hình hoặc chọn một mẫu trước.",
+          text: warnMsg,
           isError: true
         });
         renderFeedbackChatMessages();
+        logConsole(warnMsg, "warn");
+        setLoadingState(false, "Chưa có hình");
         return;
       }
 
@@ -4902,7 +4913,9 @@
       if (btnClearFeedbackChat) {
         btnClearFeedbackChat.addEventListener("click", () => {
           feedbackChatHistory = [];
+          if (feedbackInput) feedbackInput.value = "";
           renderFeedbackChatMessages();
+          logConsole("Đã xóa nội dung và lịch sử góp ý sửa hình.");
         });
       }
 
@@ -5356,6 +5369,10 @@
       const statusDot = document.getElementById("statusDot");
 
       btn.disabled = isLoading;
+      const feedbackBtn = document.getElementById("btnSendFeedback");
+      const feedbackInputEl = document.getElementById("feedbackInput");
+      if (feedbackBtn) feedbackBtn.disabled = isLoading || isFeedbackBusy;
+      if (feedbackInputEl) feedbackInputEl.disabled = isLoading || isFeedbackBusy;
       if (statusBadge) statusBadge.title = message || "";
       if (isLoading) {
         text.textContent = "Đang xử lý...";

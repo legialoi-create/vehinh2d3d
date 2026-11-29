@@ -10,6 +10,7 @@ import {
   isLiteOrFastModel,
   isModelInCooldown,
   isModelNotFoundError,
+  isOverloadedOrUnavailableError,
   isPaidOrZeroQuotaError,
   isQuotaOrRateLimitError,
   isSafeFreeCandidateId,
@@ -528,14 +529,15 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
       candidateModels = [cleanPref, ...candidateModels.filter((id) => id !== cleanPref)];
     }
 
-    // Cap per-request attempts so serverless functions never waste budget cycling dead candidates
-    const maxAttempts = isVercel ? 3 : 4;
+    // Allow enough fallback attempts to reach stable free backups (e.g. gemini-2.5-flash-lite) when newer models hit 503 spikes
+    const maxAttempts = isVercel ? 5 : 6;
     candidateModels = candidateModels.slice(0, maxAttempts);
 
     let responseText = "";
     let modelUsed = "";
     let lastError: any = null;
     let hadTimeout = false;
+    let hadOverloaded = false;
     let refreshedOnce = false;
 
     const combinedInstructionText = (() => {
@@ -678,6 +680,16 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
           continue;
         }
 
+        if (isOverloadedOrUnavailableError(err)) {
+          hadOverloaded = true;
+          console.log(`[Gemini failover] ${modelName} is experiencing high demand (503); switching to next free model.`);
+          const updatedSnapshot = markModelTransientCooldown(modelName, 45_000);
+          if (updatedSnapshot) {
+            snapshot = updatedSnapshot;
+          }
+          continue;
+        }
+
         console.log(`[Gemini failover] ${modelName} temporarily busy; cooling down and switching to next free model.`);
         const updatedSnapshot = markModelTransientCooldown(modelName);
         if (updatedSnapshot) {
@@ -686,18 +698,54 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
       }
     }
 
+    // Brief jittered backoff retry on lightest backup if all models hit temporary 503 high-demand spikes
+    if (!responseText && hadOverloaded && requestDeadline - Date.now() > 8_000) {
+      const retryModel =
+        candidateModels.find((id) => isLiteOrFastModel(id)) ||
+        candidateModels[candidateModels.length - 1] ||
+        candidateModels[0];
+      if (retryModel) {
+        const backoffMs = 1000 + Math.floor(Math.random() * 500);
+        await new Promise((resolve) => setTimeout(resolve, backoffMs));
+        const remainingAfterBackoff = requestDeadline - Date.now();
+        if (remainingAfterBackoff > 4_500) {
+          try {
+            console.log(`[Gemini failover] Retrying ${retryModel} after ${backoffMs}ms backoff due to 503 spike...`);
+            const retryResponse = await generateGeometryWithTimeout(
+              ai,
+              retryModel,
+              requestContents,
+              Math.max(4_000, remainingAfterBackoff - 800)
+            );
+            if (retryResponse.text) {
+              responseText = retryResponse.text;
+              modelUsed = retryModel;
+            }
+          } catch (retryErr: any) {
+            lastError = retryErr;
+          }
+        }
+      }
+    }
+
     if (!responseText) {
-      const isQuotaError =
-        lastError?.status === 429 ||
-        String(lastError || "").includes("429") ||
-        String(lastError || "").includes("RESOURCE_EXHAUSTED") ||
-        String(lastError || "").includes("Quota exceeded");
+      const isQuotaError = isQuotaOrRateLimitError(lastError);
 
       if (isQuotaError) {
         sendJson(res, 429, {
           error:
             "Các phiên bản Gemini miễn phí hiện đang đạt giới hạn lượt gọi (429 RESOURCE_EXHAUSTED). Vui lòng thử lại sau khoảng 1 phút hoặc kiểm tra API Key.",
           quotaExceeded: true,
+          ...(snapshot ? { discovery: snapshot } : {}),
+        });
+        return;
+      }
+
+      if (hadOverloaded || isOverloadedOrUnavailableError(lastError)) {
+        sendJson(res, 503, {
+          error:
+            "Máy chủ Gemini đang quá tải tạm thời do lượng truy cập cao (503). Hệ thống đã tự động thử các phiên bản dự phòng nhưng đều đang bận — vui lòng bấm tạo hình lại sau vài giây.",
+          overloaded: true,
           ...(snapshot ? { discovery: snapshot } : {}),
         });
         return;
@@ -713,8 +761,18 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
         return;
       }
 
+      let cleanErrMsg = typeof lastError?.message === "string" ? lastError.message : "";
+      if (cleanErrMsg.startsWith("{")) {
+        try {
+          const parsedErr = JSON.parse(cleanErrMsg);
+          cleanErrMsg = parsedErr?.error?.message || parsedErr?.message || cleanErrMsg;
+        } catch {
+          // Keep original message if not JSON
+        }
+      }
+
       sendJson(res, 500, {
-        error: lastError?.message || "Không thể kết nối đến Gemini AI. Vui lòng thử lại.",
+        error: cleanErrMsg || "Không thể kết nối đến Gemini AI. Vui lòng thử lại.",
         ...(snapshot ? { discovery: snapshot } : {}),
       });
       return;

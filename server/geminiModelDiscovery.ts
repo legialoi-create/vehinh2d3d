@@ -208,6 +208,34 @@ const SAFE_FALLBACK_FREE_MODELS: DiscoveredFreeModel[] = [
     isNewNaming: false,
     rankScore: 3_012_800,
   },
+  {
+    id: "gemini-2.5-flash",
+    displayName: "Gemini 2.5 Flash",
+    description: "Phiên bản Gemini 2.5 Flash ổn định, miễn phí, chịu tải cao.",
+    version: "2.5",
+    majorVersion: 2,
+    minorVersion: 5,
+    namingStyle: "standard",
+    tierLabel: "Miễn phí • Ổn định",
+    confidence: "known-free",
+    isPreview: false,
+    isNewNaming: false,
+    rankScore: 2_053_800,
+  },
+  {
+    id: "gemini-2.5-flash-lite",
+    displayName: "Gemini 2.5 Flash-Lite",
+    description: "Phiên bản Gemini 2.5 nhẹ dự phòng khi các bản mới quá tải.",
+    version: "2.5",
+    majorVersion: 2,
+    minorVersion: 5,
+    namingStyle: "standard",
+    tierLabel: "Miễn phí • Dự phòng",
+    confidence: "known-free",
+    isPreview: false,
+    isNewNaming: false,
+    rankScore: 2_052_800,
+  },
 ];
 
 // Explicit known paid-only models to always exclude
@@ -543,6 +571,20 @@ export function isQuotaOrRateLimitError(err: any): boolean {
     msg.includes("resource_exhausted") ||
     msg.includes("quota exceeded") ||
     msg.includes("rate limit")
+  );
+}
+
+export function isOverloadedOrUnavailableError(err: any): boolean {
+  const msg = String(err?.message || err || "").toLowerCase();
+  const status = err?.status || err?.code || err?.error?.code;
+  return (
+    status === 503 ||
+    msg.includes("503") ||
+    msg.includes("unavailable") ||
+    msg.includes("high demand") ||
+    msg.includes("overloaded") ||
+    msg.includes("temporarily unavailable") ||
+    msg.includes("service unavailable")
   );
 }
 
