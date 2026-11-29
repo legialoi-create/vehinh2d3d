@@ -126,6 +126,103 @@
          0 0 5px rgba(255, 255, 255, 0.98);
     }
 
+    /* Word Equation (OMML) visual presentation for live 3D/2D labels & preview */
+    .eq-inline {
+      display: inline-flex;
+      align-items: center;
+      font-family: "Times New Roman", Times, "Tinos", serif;
+      line-height: 1.08;
+      vertical-align: middle;
+    }
+    .eq-var {
+      font-style: italic;
+    }
+    .eq-upright {
+      font-style: normal;
+    }
+    .eq-op {
+      font-style: normal;
+      margin: 0 2px;
+    }
+    .eq-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-size: 0.86em;
+      line-height: 1.04;
+    }
+    .eq-frac-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 2.5px 1px;
+      border-bottom: 1.3px solid currentColor;
+      text-align: center;
+    }
+    .eq-frac-den {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 2.5px 0;
+      text-align: center;
+    }
+    .eq-rad {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: baseline;
+      margin: 0 1px;
+    }
+    .eq-rad-deg {
+      font-size: 0.62em;
+      line-height: 1;
+      margin-right: -2px;
+      transform: translateY(-0.35em);
+      font-style: normal;
+    }
+    .eq-rad-sym {
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1.02;
+      transform: scaleY(1.08);
+      margin-right: -0.5px;
+    }
+    .eq-rad-body {
+      display: inline-flex;
+      align-items: center;
+      border-top: 1.3px solid currentColor;
+      padding: 0.5px 2px 0 1.5px;
+      line-height: 1.04;
+    }
+    .eq-sub {
+      font-size: 0.72em;
+      line-height: 0;
+      vertical-align: -0.25em;
+      margin-left: 0.5px;
+    }
+    .eq-sup {
+      font-size: 0.72em;
+      line-height: 0;
+      vertical-align: 0.42em;
+      margin-left: 0.5px;
+    }
+    .eq-subsup {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      font-size: 0.68em;
+      line-height: 0.96;
+      margin-left: 0.5px;
+      text-align: left;
+    }
+    .eq-over {
+      display: inline-flex;
+      align-items: center;
+      border-top: 1.2px solid currentColor;
+      padding-top: 1px;
+    }
+
     /* Scrollbar styling - clean daylight neutral */
     ::-webkit-scrollbar {
       width: 6px;
@@ -201,8 +298,14 @@
       <!-- Nhóm C: Xuất & Dữ liệu -->
       <div class="flex lg:flex-col items-center gap-0.5 lg:gap-1 lg:w-full">
         <span class="hidden lg:block text-[8px] font-bold uppercase tracking-wider text-slate-400 mb-0.5 select-none">Xuất</span>
-        <button id="btnExportPNG" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-blue-50 text-slate-600 hover:text-blue-700 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Tải ảnh PNG tự động cắt gọn viền để dán thẳng vào Word">
+        <button id="btnExportPNG" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-blue-50 text-slate-600 hover:text-blue-700 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Tải ảnh PNG tự động cắt gọn viền với công thức chuẩn Equation để dán vào Word">
           <i class="fa-solid fa-download lg:text-[13px]"></i><span>Ảnh</span>
+        </button>
+        <button id="btnExportWord" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Xuất file Word (.docx) chứa hình vẽ & toàn bộ công thức dạng Equation OMML XML chỉnh sửa trực tiếp">
+          <i class="fa-solid fa-file-word text-indigo-600 lg:text-[13px]"></i><span>Word</span>
+        </button>
+        <button id="btnViewOMML" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Xem & sao chép mã Equation OMML XML của các công thức toán trong hình">
+          <i class="fa-solid fa-square-root-variable text-emerald-600 lg:text-[13px]"></i><span>OMML</span>
         </button>
         <button id="btnViewJSON" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Xem dữ liệu JSON tọa độ hình học">
           <i class="fa-solid fa-code lg:text-[13px]"></i><span>JSON</span>
@@ -554,25 +657,50 @@
     </div>
   </div>
 
-  <!-- Modal for Viewing JSON Data -->
+  <!-- Modal for Viewing Equation OMML XML & JSON Data -->
   <div id="jsonModal" class="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 space-y-3.5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-          <span class="w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
-            <i class="fa-solid fa-code text-xs"></i>
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+            <i id="dataModalIcon" class="fa-solid fa-square-root-variable text-xs"></i>
           </span>
-          Dữ liệu Tọa độ JSON do AI Tạo
-        </h3>
-        <button id="closeJsonModal" class="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-base flex items-center justify-center transition">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+          <h3 id="dataModalTitle" class="font-bold text-sm text-slate-900 truncate">
+            Công thức Equation OMML XML
+          </h3>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+            <button id="tabBtnOMML" class="px-2.5 py-1 rounded-md font-bold bg-white text-emerald-700 shadow-sm transition">
+              OMML XML
+            </button>
+            <button id="tabBtnJSON" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">
+              JSON Tọa độ
+            </button>
+          </div>
+          <button id="closeJsonModal" class="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-base flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
       </div>
-      <pre id="jsonContent" class="bg-slate-50 p-3.5 rounded-xl text-xs font-mono text-slate-800 max-h-96 overflow-auto leading-relaxed border border-slate-200"></pre>
-      <div class="flex justify-end space-x-2">
-        <button id="copyJsonBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-sm shadow-blue-600/20 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-copy"></i> Sao chép JSON
-        </button>
+
+      <!-- Xem trước các công thức toán học trong hình (chỉ hiện ở tab OMML XML) -->
+      <div id="ommlPreviewBar" class="bg-slate-50/90 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+        <div class="text-[11px] font-bold text-slate-500">Các công thức trên hình (nhấp từng công thức để sao chép riêng OMML XML):</div>
+        <div id="ommlFormulaChips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <pre id="jsonContent" class="bg-slate-50 p-3.5 rounded-xl text-xs text-slate-800 max-h-80 overflow-auto leading-relaxed border border-slate-200 whitespace-pre-wrap break-all"></pre>
+      <div class="flex items-center justify-between gap-2">
+        <span id="copyModalStatus" class="text-xs font-semibold text-emerald-600"></span>
+        <div class="flex items-center gap-2">
+          <button id="modalExportWordBtn" class="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-file-word"></i> Tải Word (.docx)
+          </button>
+          <button id="copyJsonBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-sm shadow-blue-600/20 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-copy"></i> <span id="copyJsonBtnLabel">Sao chép OMML XML</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2970,17 +3098,19 @@
         currentLabelSceneMeta.segments.push({ a: p1, b: p2 });
       }
 
-      // Nhãn đường tròn (nếu có)
+      // Nhãn đường tròn (nếu có) — trình bày theo chuẩn Equation OMML XML
       if (circle.label) {
         const labelDiv = document.createElement("div");
         labelDiv.className = "edge-label-pill";
-        labelDiv.textContent = circle.label;
+        const ommlXml = renderMathToElement(labelDiv, circle.label, { isVertex: false });
         const labelObj = new THREE.CSS2DObject(labelDiv);
         const rimDir = new THREE.Vector3(1, 0, 0).applyQuaternion(group.quaternion).normalize();
         const offsetVec = pCenter.clone().addScaledVector(rimDir, radius);
         labelObj.position.copy(offsetVec);
         labelObj.userData = {
           kind: "circle",
+          rawLabel: circle.label,
+          omml: ommlXml,
           anchor: offsetVec.clone(),
           preferredDir3D: rimDir.clone(),
           priority: 4,
@@ -3269,7 +3399,7 @@
         const labelDiv = document.createElement("div");
         labelDiv.id = `label-v-${v.id}`;
         labelDiv.className = "vertex-label-pill";
-        labelDiv.textContent = v.id;
+        const vOmml = renderMathToElement(labelDiv, v.id, { isVertex: true });
 
         const vAnchor = new THREE.Vector3(v.rx, v.ry, v.rz);
         const smartPos = computeSmartVertexLabelPosition(v);
@@ -3282,6 +3412,8 @@
         labelObj.userData = {
           kind: "vertex",
           vertexId: v.id,
+          rawLabel: v.id,
+          omml: vOmml,
           anchor: vAnchor.clone(),
           preferredDir3D: prefDir,
           priority: 1,
@@ -3438,7 +3570,7 @@
         if (edge.label) {
           const edgeDiv = document.createElement("div");
           edgeDiv.className = "edge-label-pill";
-          edgeDiv.textContent = edge.label;
+          const edgeOmml = renderMathToElement(edgeDiv, edge.label, { isVertex: false });
 
           const edgeMid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
           const smartEdgePos = computeSmartEdgeLabelPosition(p1, p2);
@@ -3449,6 +3581,8 @@
           edgeLabelObj.position.copy(edgeMid);
           edgeLabelObj.userData = {
             kind: "edge",
+            rawLabel: edge.label,
+            omml: edgeOmml,
             anchor: edgeMid.clone(),
             segA: p1.clone(),
             segB: p2.clone(),
@@ -3634,7 +3768,7 @@
             }
           }
 
-          // Nhãn số đo hoặc tên góc (vd "60°", "45°", "α") đặt đẹp dọc tia phân giác góc
+          // Nhãn số đo hoặc tên góc (vd "60°", "45°", "α") trình bày chuẩn Equation OMML XML
           if (ang.label) {
             const midT = theta * 0.5;
             const bisector = e1.clone().multiplyScalar(Math.cos(midT)).addScaledVector(e2, Math.sin(midT)).normalize();
@@ -3642,12 +3776,14 @@
 
             const angDiv = document.createElement("div");
             angDiv.className = "edge-label-pill";
-            angDiv.textContent = ang.label;
+            const angOmml = renderMathToElement(angDiv, ang.label, { isVertex: false });
 
             const angLabelObj = new THREE.CSS2DObject(angDiv);
             angLabelObj.position.copy(labelPos);
             angLabelObj.userData = {
               kind: "angle",
+              rawLabel: ang.label,
+              omml: angOmml,
               anchor: labelPos.clone(),
               preferredDir3D: bisector.clone(),
               priority: 2,
@@ -4547,27 +4683,134 @@
         }
       });
 
-      // Xuất ảnh PNG của Canvas (trên thanh công cụ đồ họa)
+      // Xuất ảnh PNG & Word (.docx chuẩn Equation OMML XML)
       document.getElementById("btnExportPNG").addEventListener("click", exportGeometryAsPNG);
+      const btnExportWord = document.getElementById("btnExportWord");
+      if (btnExportWord) {
+        btnExportWord.addEventListener("click", exportGeometryAsWord);
+      }
 
-      // Xem JSON Tọa độ
-      document.getElementById("btnViewJSON").addEventListener("click", () => {
+      // Modal xem Equation OMML XML & JSON tọa độ
+      let activeDataModalTab = "omml";
+      let copyStatusTimer = null;
+
+      function showModalCopyStatus(msg) {
+        const el = document.getElementById("copyModalStatus");
+        if (!el) return;
+        el.textContent = msg;
+        if (copyStatusTimer) clearTimeout(copyStatusTimer);
+        copyStatusTimer = setTimeout(() => {
+          el.textContent = "";
+        }, 2600);
+      }
+
+      function renderDataModalTab(tabName) {
+        activeDataModalTab = tabName === "json" ? "json" : "omml";
+        const contentEl = document.getElementById("jsonContent");
+        const titleEl = document.getElementById("dataModalTitle");
+        const iconEl = document.getElementById("dataModalIcon");
+        const previewBar = document.getElementById("ommlPreviewBar");
+        const chipsBox = document.getElementById("ommlFormulaChips");
+        const tabOMML = document.getElementById("tabBtnOMML");
+        const tabJSON = document.getElementById("tabBtnJSON");
+        const copyLabel = document.getElementById("copyJsonBtnLabel");
+
         if (!currentGeometryData) {
-          alert("Chưa có dữ liệu hình học.");
+          logConsole("Chưa có dữ liệu hình học.", "warn");
           return;
         }
-        document.getElementById("jsonContent").textContent = JSON.stringify(currentGeometryData, null, 2);
+
+        if (activeDataModalTab === "omml") {
+          const bundle = buildFigureOmmlXmlBundle(currentGeometryData);
+          if (titleEl) titleEl.textContent = "Công thức toán trong hình (Equation OMML XML)";
+          if (iconEl) iconEl.className = "fa-solid fa-square-root-variable text-xs";
+          if (copyLabel) copyLabel.textContent = "Sao chép toàn bộ OMML XML";
+          if (tabOMML) tabOMML.className = "px-2.5 py-1 rounded-md font-bold bg-white text-emerald-700 shadow-sm transition";
+          if (tabJSON) tabJSON.className = "px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition";
+          if (previewBar) previewBar.classList.remove("hidden");
+          if (chipsBox) {
+            chipsBox.innerHTML = "";
+            if (bundle.items.length === 0) {
+              chipsBox.innerHTML = '<span class="text-xs text-slate-400 italic">Hình hiện tại chưa có nhãn công thức riêng.</span>';
+            } else {
+              bundle.items.forEach(item => {
+                const chip = document.createElement("button");
+                chip.type = "button";
+                chip.className = "px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-800 text-sm transition flex items-center gap-1.5 shadow-sm";
+                chip.title = "Nhấp để sao chép mã OMML XML riêng của công thức này";
+                renderMathToElement(chip, item.expr, { isVertex: false });
+                chip.addEventListener("click", () => {
+                  if (contentEl) contentEl.textContent = item.ommlStandalone;
+                  navigator.clipboard?.writeText(item.ommlStandalone).then(() => {
+                    showModalCopyStatus(`Đã sao chép OMML XML: ${item.expr}`);
+                  }).catch(() => {
+                    showModalCopyStatus(`Đang hiển thị OMML XML: ${item.expr}`);
+                  });
+                });
+                chipsBox.appendChild(chip);
+              });
+            }
+          }
+          if (contentEl) contentEl.textContent = bundle.fullXml;
+        } else {
+          if (titleEl) titleEl.textContent = "Dữ liệu Tọa độ JSON do AI Tạo";
+          if (iconEl) iconEl.className = "fa-solid fa-code text-xs";
+          if (copyLabel) copyLabel.textContent = "Sao chép JSON";
+          if (tabOMML) tabOMML.className = "px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition";
+          if (tabJSON) tabJSON.className = "px-2.5 py-1 rounded-md font-bold bg-white text-blue-700 shadow-sm transition";
+          if (previewBar) previewBar.classList.add("hidden");
+          if (contentEl) contentEl.textContent = JSON.stringify(currentGeometryData, null, 2);
+        }
+      }
+
+      const btnViewOMML = document.getElementById("btnViewOMML");
+      if (btnViewOMML) {
+        btnViewOMML.addEventListener("click", () => {
+          if (!currentGeometryData) {
+            logConsole("Chưa có dữ liệu hình học.", "warn");
+            return;
+          }
+          renderDataModalTab("omml");
+          document.getElementById("jsonModal").classList.remove("hidden");
+        });
+      }
+
+      document.getElementById("btnViewJSON").addEventListener("click", () => {
+        if (!currentGeometryData) {
+          logConsole("Chưa có dữ liệu hình học.", "warn");
+          return;
+        }
+        renderDataModalTab("json");
         document.getElementById("jsonModal").classList.remove("hidden");
       });
+
+      const tabBtnOMML = document.getElementById("tabBtnOMML");
+      const tabBtnJSON = document.getElementById("tabBtnJSON");
+      if (tabBtnOMML) tabBtnOMML.addEventListener("click", () => renderDataModalTab("omml"));
+      if (tabBtnJSON) tabBtnJSON.addEventListener("click", () => renderDataModalTab("json"));
+
+      const modalExportWordBtn = document.getElementById("modalExportWordBtn");
+      if (modalExportWordBtn) {
+        modalExportWordBtn.addEventListener("click", () => {
+          exportGeometryAsWord();
+          showModalCopyStatus("Đã tải tệp Word (.docx) chứa Equation OMML XML!");
+        });
+      }
 
       document.getElementById("closeJsonModal").addEventListener("click", () => {
         document.getElementById("jsonModal").classList.add("hidden");
       });
 
       document.getElementById("copyJsonBtn").addEventListener("click", () => {
-        const jsonText = document.getElementById("jsonContent").textContent;
-        navigator.clipboard.writeText(jsonText).then(() => {
-          alert("Đã sao chép dữ liệu JSON vào Clipboard!");
+        const text = document.getElementById("jsonContent").textContent || "";
+        navigator.clipboard?.writeText(text).then(() => {
+          showModalCopyStatus(
+            activeDataModalTab === "omml"
+              ? "Đã sao chép mã Equation OMML XML vào Clipboard!"
+              : "Đã sao chép dữ liệu JSON vào Clipboard!"
+          );
+        }).catch(() => {
+          logConsole("Không thể truy cập Clipboard tự động, hãy chọn và nhấn Ctrl+C.", "warn");
         });
       });
 
@@ -4893,7 +5136,877 @@
       ctx.closePath();
     }
 
-    // Chụp ảnh hình vẽ 3D/2D sắc nét, gộp đầy đủ nhãn đỉnh & nhãn cạnh từ CSS2DRenderer
+    // =========================================================================
+    // BỘ TRÌNH BÀY CÔNG THỨC TOÁN CHUẨN EQUATION & CHUYỂN ĐỔI OMML XML (WORD)
+    // =========================================================================
+
+    function escapeHtmlAttr(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function normalizeMathSource(raw) {
+      let s = String(raw ?? "").trim();
+      if (!s) return "";
+      if ((s.startsWith("$") && s.endsWith("$")) || (s.startsWith("\\(") && s.endsWith("\\)"))) {
+        s = s.replace(/^\$+/, "").replace(/\$+$/, "").replace(/^\\\(/, "").replace(/\\\)$/, "").trim();
+      }
+      // Chuẩn hóa ký hiệu LaTeX / ký hiệu phổ thông sang dạng thống nhất cho bộ phân tích AST
+      const cmdMap = {
+        "\\cdot": "·",
+        "\\times": "×",
+        "\\pm": "±",
+        "\\mp": "∓",
+        "\\le": "≤",
+        "\\leq": "≤",
+        "\\ge": "≥",
+        "\\geq": "≥",
+        "\\ne": "≠",
+        "\\neq": "≠",
+        "\\approx": "≈",
+        "\\perp": "⊥",
+        "\\parallel": "∥",
+        "\\angle": "∠",
+        "\\triangle": "△",
+        "\\pi": "π",
+        "\\alpha": "α",
+        "\\beta": "β",
+        "\\gamma": "γ",
+        "\\delta": "δ",
+        "\\Delta": "Δ",
+        "\\theta": "θ",
+        "\\varphi": "φ",
+        "\\phi": "φ",
+        "\\omega": "ω",
+        "\\Omega": "Ω",
+        "\\infty": "∞",
+        "\\circ": "°",
+        "\\degree": "°"
+      };
+      s = s.replace(/\^\{\\circ\}|\^\\circ/g, "°");
+      s = s.replace(/\\dfrac\b/g, "\\frac").replace(/\\tfrac\b/g, "\\frac");
+      s = s.replace(/\\left\s*([(\[|{])/g, "$1").replace(/\\right\s*([)\]|}])/g, "$1");
+      s = s.replace(/\\,/g, " ").replace(/\\;/g, " ").replace(/\\quad/g, " ");
+      Object.keys(cmdMap).forEach(cmd => {
+        s = s.split(cmd).join(cmdMap[cmd]);
+      });
+      s = s.replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/!=/g, "≠").replace(/~=/g, "≈");
+      s = s.replace(/\bsqrt\s*\(/gi, "√(");
+      return s;
+    }
+
+    function hasVietnameseProse(str) {
+      return /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/.test(str);
+    }
+
+    function parseMathFormulaToAst(rawInput, options = {}) {
+      const isVertex = Boolean(options.isVertex);
+      const src = normalizeMathSource(rawInput);
+      if (!src) return { type: "seq", items: [] };
+
+      // Nếu là tên đỉnh đơn giản kiểu A, B, S, A', O', A1, A_1
+      if (isVertex) {
+        const vm = src.match(/^([A-Za-zα-ωΑ-Ω])(?:_\{?([A-Za-z0-9]+)\}?|([0-9]+))?(['′"]*)$/);
+        if (vm) {
+          const base = { type: "upright", text: vm[1] };
+          const subText = vm[2] || vm[3] || "";
+          const primeText = (vm[4] || "").replace(/'/g, "′");
+          if (subText && primeText) {
+            return {
+              type: "script",
+              base,
+              sub: { type: "upright", text: subText },
+              sup: { type: "upright", text: primeText }
+            };
+          }
+          if (subText) {
+            return { type: "script", base, sub: { type: "upright", text: subText }, sup: null };
+          }
+          if (primeText) {
+            return { type: "seq", items: [base, { type: "upright", text: primeText }] };
+          }
+          return base;
+        }
+        return { type: "upright", text: src };
+      }
+
+      const UPRIGHT_WORDS = {
+        sin: 1, cos: 1, tan: 1, cot: 1, log: 1, ln: 1, lim: 1, max: 1, min: 1,
+        cm: 1, dm: 1, mm: 1, km: 1, m: 1, rad: 1, deg: 1
+      };
+      const OP_CHARS = "=+-±∓×·≤≥≠≈⊥∥∠<>:,;";
+
+      let pos = 0;
+      const len = src.length;
+
+      function skipSpaces() {
+        while (pos < len && /\s/.test(src[pos])) pos++;
+      }
+
+      function readBraceGroup() {
+        skipSpaces();
+        if (pos < len && src[pos] === "{") {
+          pos++;
+          let depth = 1;
+          let start = pos;
+          while (pos < len && depth > 0) {
+            if (src[pos] === "{") depth++;
+            else if (src[pos] === "}") depth--;
+            if (depth > 0) pos++;
+          }
+          const inner = src.slice(start, pos);
+          if (pos < len && src[pos] === "}") pos++;
+          return inner;
+        }
+        return null;
+      }
+
+      function readBracketGroup() {
+        skipSpaces();
+        if (pos < len && src[pos] === "[") {
+          pos++;
+          let depth = 1;
+          let start = pos;
+          while (pos < len && depth > 0) {
+            if (src[pos] === "[") depth++;
+            else if (src[pos] === "]") depth--;
+            if (depth > 0) pos++;
+          }
+          const inner = src.slice(start, pos);
+          if (pos < len && src[pos] === "]") pos++;
+          return inner;
+        }
+        return null;
+      }
+
+      function unwrapDelim(node) {
+        if (!node) return node;
+        if (node.type === "delim" && node.open === "(" && node.close === ")") return node.body;
+        if (node.type === "seq" && node.items.length === 1 && node.items[0].type === "delim" && node.items[0].open === "(") {
+          return node.items[0].body;
+        }
+        return node;
+      }
+
+      function compactSeq(items) {
+        if (items.length === 0) return { type: "seq", items: [] };
+        if (items.length === 1) return items[0];
+        return { type: "seq", items };
+      }
+
+      function parseExpression(stopChars) {
+        const items = [];
+        while (pos < len) {
+          skipSpaces();
+          if (pos >= len) break;
+          if (stopChars && stopChars.indexOf(src[pos]) !== -1) break;
+
+          const ch = src[pos];
+          if (OP_CHARS.indexOf(ch) !== -1) {
+            pos++;
+            items.push({ type: "op", text: ch });
+            continue;
+          }
+
+          const term = parseFractionTerm(stopChars);
+          if (term) {
+            items.push(term);
+          } else {
+            // Phòng ngừa vòng lặp vô hạn nếu gặp ký tự lạ
+            items.push({ type: "upright", text: src[pos] });
+            pos++;
+          }
+        }
+        return compactSeq(items);
+      }
+
+      function parseFractionTerm(stopChars) {
+        const left = parseProduct(stopChars);
+        if (!left) return null;
+        skipSpaces();
+        if (pos < len && src[pos] === "/") {
+          pos++;
+          skipSpaces();
+          const right = parseProduct(stopChars);
+          if (right) {
+            return {
+              type: "frac",
+              num: unwrapDelim(left),
+              den: unwrapDelim(right)
+            };
+          }
+        }
+        return left;
+      }
+
+      function parseProduct(stopChars) {
+        const factors = [];
+        while (pos < len) {
+          skipSpaces();
+          if (pos >= len) break;
+          const ch = src[pos];
+          if (ch === "/" || OP_CHARS.indexOf(ch) !== -1) break;
+          if (stopChars && stopChars.indexOf(ch) !== -1) break;
+          if (ch === "*") {
+            pos++;
+            factors.push({ type: "op", text: "·" });
+            continue;
+          }
+          const atom = parseScriptAtom();
+          if (!atom) break;
+          factors.push(atom);
+        }
+        return factors.length > 0 ? compactSeq(factors) : null;
+      }
+
+      function parseScriptAtom() {
+        let base = parsePrimary();
+        if (!base) return null;
+
+        let sub = null;
+        let sup = null;
+        while (pos < len) {
+          if (src[pos] === "_") {
+            pos++;
+            const g = readBraceGroup();
+            sub = g !== null ? parseMathFormulaToAst(g) : parsePrimary();
+          } else if (src[pos] === "^") {
+            pos++;
+            const g = readBraceGroup();
+            sup = g !== null ? parseMathFormulaToAst(g) : parsePrimary();
+          } else if (src[pos] === "'") {
+            pos++;
+            const primeNode = { type: "upright", text: "′" };
+            sup = sup ? compactSeq([sup, primeNode]) : primeNode;
+          } else {
+            break;
+          }
+        }
+        if (sub || sup) {
+          return { type: "script", base, sub, sup };
+        }
+        return base;
+      }
+
+      function parsePrimary() {
+        skipSpaces();
+        if (pos >= len) return null;
+        const ch = src[pos];
+
+        // 1. Lệnh LaTeX \frac, \sqrt, \overline, \widehat, \overrightarrow, \text, \mathrm
+        if (ch === "\\") {
+          const m = src.slice(pos).match(/^\\([A-Za-z]+)/);
+          if (m) {
+            const cmd = m[1];
+            pos += m[0].length;
+            if (cmd === "frac") {
+              const numStr = readBraceGroup() ?? "";
+              const denStr = readBraceGroup() ?? "";
+              return {
+                type: "frac",
+                num: parseMathFormulaToAst(numStr),
+                den: parseMathFormulaToAst(denStr)
+              };
+            }
+            if (cmd === "sqrt") {
+              const degStr = readBracketGroup();
+              const bodyStr = readBraceGroup();
+              const bodyAst = bodyStr !== null ? parseMathFormulaToAst(bodyStr) : parseScriptAtom();
+              return {
+                type: "rad",
+                deg: degStr ? parseMathFormulaToAst(degStr) : null,
+                body: bodyAst || { type: "upright", text: "" }
+              };
+            }
+            if (cmd === "overline" || cmd === "bar" || cmd === "widehat" || cmd === "hat" || cmd === "overrightarrow" || cmd === "vec") {
+              const inner = readBraceGroup() ?? "";
+              const kind = (cmd === "widehat" || cmd === "hat") ? "hat" : ((cmd === "overrightarrow" || cmd === "vec") ? "vec" : "bar");
+              return { type: "accent", kind, body: parseMathFormulaToAst(inner) };
+            }
+            if (cmd === "text" || cmd === "mathrm" || cmd === "operatorname") {
+              const inner = readBraceGroup() ?? "";
+              return { type: "upright", text: inner };
+            }
+            return { type: "upright", text: cmd };
+          }
+        }
+
+        // 2. Căn thức Unicode √...
+        if (ch === "√") {
+          pos++;
+          skipSpaces();
+          let bodyAst = null;
+          if (pos < len && src[pos] === "{") {
+            const g = readBraceGroup();
+            bodyAst = parseMathFormulaToAst(g || "");
+          } else if (pos < len && src[pos] === "(") {
+            const d = parsePrimary();
+            bodyAst = unwrapDelim(d);
+          } else {
+            bodyAst = parseScriptAtom();
+          }
+          return {
+            type: "rad",
+            deg: null,
+            body: bodyAst || { type: "upright", text: "" }
+          };
+        }
+
+        // 3. Nhóm ngoặc đơn / vuông / nhọn
+        if (ch === "(" || ch === "[") {
+          const close = ch === "(" ? ")" : "]";
+          pos++;
+          const body = parseExpression(close);
+          if (pos < len && src[pos] === close) pos++;
+          return { type: "delim", open: ch, close, body };
+        }
+        if (ch === "{") {
+          const g = readBraceGroup();
+          return parseMathFormulaToAst(g || "");
+        }
+
+        // 4. Số nguyên / thập phân (kể cả ký hiệu độ ngay sau)
+        if (/[0-9]/.test(ch)) {
+          let start = pos;
+          while (pos < len && /[0-9.]/.test(src[pos])) pos++;
+          const numNode = { type: "upright", text: src.slice(start, pos) };
+          if (pos < len && src[pos] === "°") {
+            pos++;
+            return { type: "seq", items: [numNode, { type: "upright", text: "°" }] };
+          }
+          return numNode;
+        }
+
+        // 5. Ký hiệu độ hoặc ký hiệu đặc biệt
+        if (ch === "°" || ch === "△" || ch === "∞" || ch === "′") {
+          pos++;
+          return { type: "upright", text: ch };
+        }
+
+        // 6. Ký tự Hy Lạp
+        if (/[α-ωπ]/.test(ch)) {
+          pos++;
+          return { type: "var", text: ch };
+        }
+        if (/[Α-ΩΔ]/.test(ch)) {
+          pos++;
+          return { type: "upright", text: ch };
+        }
+
+        // 7. Chữ cái Latin: nhận diện đơn vị / hàm chuẩn (cm, sin...), chỉ số ngầm (R1, A1, h1), hoặc biến toán
+        if (/[A-Za-z]/.test(ch)) {
+          let start = pos;
+          while (pos < len && /[A-Za-z]/.test(src[pos])) pos++;
+          const word = src.slice(start, pos);
+
+          // Nếu là hàm hoặc đơn vị chuẩn -> chữ đứng
+          if (UPRIGHT_WORDS[word]) {
+            return { type: "upright", text: word };
+          }
+
+          // Nếu là 1 ký tự đi kèm chữ số ngay sau (vd R1, R2, A1, O1, h1, x1) -> chỉ số dưới tự động
+          if (word.length === 1 && pos < len && /[0-9]/.test(src[pos])) {
+            let dStart = pos;
+            while (pos < len && /[0-9]/.test(src[pos])) pos++;
+            const digits = src.slice(dStart, pos);
+            return {
+              type: "script",
+              base: { type: "var", text: word },
+              sub: { type: "upright", text: digits },
+              sup: null
+            };
+          }
+
+          // Nếu là chuỗi chữ in hoa >= 2 ký tự (tên đoạn thẳng / đa giác như SA, AB, ABCD) -> mỗi chữ in nghiêng chuẩn Word Equation
+          return { type: "var", text: word };
+        }
+
+        return null;
+      }
+
+      return parseExpression("");
+    }
+
+    // Tách văn bản tiếng Việt pha lẫn công thức toán thành các mảng { type: 'text' | 'math', value }
+    function splitMixedTextAndMath(raw) {
+      const str = String(raw ?? "");
+      if (!str.trim()) return [];
+      if (!hasVietnameseProse(str)) {
+        return [{ type: "math", value: str.trim() }];
+      }
+      // Bắt các công thức trong $...$, ngoặc chứa biến đơn (r)/(a), phương trình (SA = a√2, R1 = 3.5), tọa độ A(0,0,0), góc 60°, quan hệ ⊥/∥
+      const mathRegex = /(\$[^$]+\$|\\\([^)]+\\\)|(?:[A-Za-z][A-Za-z0-9'′]*(?:\s*[=<>≤≥≠≈⊥∥]\s*|\s*∈\s*))(?:\([^)]+\)|[A-Za-z0-9√^_{}()./+\-°π·×]+(?:\s*[+\-·×≈]\s*[A-Za-z0-9√^_{}()./°π]+)*)|[A-Z][0-9'′]*\s*\(\s*-?\d+(?:\.\d+)?\s*[,;]\s*-?\d+(?:\.\d+)?(?:\s*[,;]\s*-?\d+(?:\.\d+)?)?\s*\)|(?:[0-9]+(?:\.[0-9]+)?\s*)?√(?:\([^)]+\)|\{[^}]+\}|[A-Za-z0-9]+)(?:\/[A-Za-z0-9√()]+)?|[A-Za-z0-9]+\/[0-9]+|\([A-Za-z][0-9'′]?\)|[0-9]+°|[A-Za-z]\^[0-9{}]+)/g;
+
+      const segments = [];
+      let lastIndex = 0;
+      let match;
+      while ((match = mathRegex.exec(str)) !== null) {
+        if (match.index > lastIndex) {
+          segments.push({ type: "text", value: str.slice(lastIndex, match.index) });
+        }
+        segments.push({ type: "math", value: match[0] });
+        lastIndex = mathRegex.lastIndex;
+      }
+      if (lastIndex < str.length) {
+        segments.push({ type: "text", value: str.slice(lastIndex) });
+      }
+      return segments;
+    }
+
+    // --- 1. CHUYỂN AST SANG OMML XML CHUẨN MICROSOFT WORD (ISO/IEC 29500-1) ---
+    function astToOmmlInnerXml(node) {
+      if (!node) return "";
+      const makeMathRun = (text, upright = false) => {
+        const safe = xmlEscape(text);
+        const spaceAttr = /^\s|\s$/.test(text) ? ' xml:space="preserve"' : "";
+        const rPr = upright ? '<m:rPr><m:sty m:val="p"/></m:rPr>' : "";
+        const wRPr = '<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr>';
+        return `<m:r>${rPr}${wRPr}<m:t${spaceAttr}>${safe}</m:t></m:r>`;
+      };
+
+      switch (node.type) {
+        case "seq":
+          return (node.items || []).map(astToOmmlInnerXml).join("");
+        case "var":
+          return makeMathRun(node.text, false);
+        case "upright":
+          return makeMathRun(node.text, true);
+        case "op":
+          return makeMathRun(node.text, true);
+        case "frac":
+          return `<m:f><m:fPr><m:type m:val="bar"/></m:fPr><m:num>${astToOmmlInnerXml(node.num)}</m:num><m:den>${astToOmmlInnerXml(node.den)}</m:den></m:f>`;
+        case "rad":
+          if (node.deg) {
+            return `<m:rad><m:deg>${astToOmmlInnerXml(node.deg)}</m:deg><m:e>${astToOmmlInnerXml(node.body)}</m:e></m:rad>`;
+          }
+          return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>${astToOmmlInnerXml(node.body)}</m:e></m:rad>`;
+        case "script":
+          if (node.sub && node.sup) {
+            return `<m:sSubSup><m:e>${astToOmmlInnerXml(node.base)}</m:e><m:sub>${astToOmmlInnerXml(node.sub)}</m:sub><m:sup>${astToOmmlInnerXml(node.sup)}</m:sup></m:sSubSup>`;
+          }
+          if (node.sub) {
+            return `<m:sSub><m:e>${astToOmmlInnerXml(node.base)}</m:e><m:sub>${astToOmmlInnerXml(node.sub)}</m:sub></m:sSub>`;
+          }
+          if (node.sup) {
+            return `<m:sSup><m:e>${astToOmmlInnerXml(node.base)}</m:e><m:sup>${astToOmmlInnerXml(node.sup)}</m:sup></m:sSup>`;
+          }
+          return astToOmmlInnerXml(node.base);
+        case "delim":
+          return `<m:d><m:dPr><m:begChr m:val="${xmlEscape(node.open || "(")}"/><m:endChr m:val="${xmlEscape(node.close || ")")}"/></m:dPr><m:e>${astToOmmlInnerXml(node.body)}</m:e></m:d>`;
+        case "accent": {
+          const chr = node.kind === "hat" ? "&#x0302;" : (node.kind === "vec" ? "&#x20D7;" : "&#x0305;");
+          return `<m:acc><m:accPr><m:chr m:val="${chr}"/></m:accPr><m:e>${astToOmmlInnerXml(node.body)}</m:e></m:acc>`;
+        }
+        default:
+          return "";
+      }
+    }
+
+    function expressionToOmmlXml(rawExpr, options = {}) {
+      const { isVertex = false, standalone = false, block = false } = options;
+      const segments = isVertex ? [{ type: "math", value: String(rawExpr ?? "") }] : splitMixedTextAndMath(rawExpr);
+      const inner = segments.map(seg => {
+        if (seg.type === "text") {
+          const safe = xmlEscape(seg.value);
+          return `<m:r><m:rPr><m:nor/></m:rPr><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/></w:rPr><m:t xml:space="preserve">${safe}</m:t></m:r>`;
+        }
+        return astToOmmlInnerXml(parseMathFormulaToAst(seg.value, { isVertex }));
+      }).join("");
+
+      const ns = standalone
+        ? ' xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+        : "";
+      if (block) {
+        return `<m:oMathPara${ns}><m:oMath>${inner}</m:oMath></m:oMathPara>`;
+      }
+      return `<m:oMath${ns}>${inner}</m:oMath>`;
+    }
+
+    function prettyFormatXml(xml) {
+      const reg = /(>)(<)(\/*)/g;
+      const lined = String(xml || "").replace(reg, "$1\n$2$3");
+      let pad = 0;
+      return lined.split("\n").map(line => {
+        let indent = 0;
+        if (line.match(/^<\/\w/)) {
+          if (pad > 0) pad -= 1;
+        } else if (line.match(/^<\w[^>]*[^\/]>$/) && !line.match(/<[^>]+>.*<\/[^>]+>/)) {
+          indent = 1;
+        }
+        const out = "  ".repeat(pad) + line;
+        pad += indent;
+        return out;
+      }).join("\n");
+    }
+
+    // Gom toàn bộ công thức toán học trong hình hiện tại thành bộ OMML XML chuẩn Word
+    function buildFigureOmmlXmlBundle(geoData) {
+      const items = [];
+      const seen = new Set();
+      const pushFormula = (category, expr) => {
+        const clean = String(expr || "").trim();
+        if (!clean || seen.has(clean)) return;
+        seen.add(clean);
+        const ommlInline = expressionToOmmlXml(clean, { standalone: false, block: false });
+        const ommlStandalone = prettyFormatXml(expressionToOmmlXml(clean, { standalone: true, block: true }));
+        items.push({ category, expr: clean, ommlInline, ommlStandalone });
+      };
+
+      if (geoData && Array.isArray(geoData.edges)) {
+        geoData.edges.forEach(edge => {
+          if (!edge || !edge.label) return;
+          const lbl = String(edge.label).trim();
+          const hasEq = /[=<>≤≥≠≈]/.test(lbl);
+          const expr = hasEq ? lbl : `${edge.from}${edge.to} = ${lbl}`;
+          pushFormula("Độ dài cạnh", expr);
+        });
+      }
+
+      if (geoData && Array.isArray(geoData.angles)) {
+        geoData.angles.forEach(ang => {
+          if (!ang || !ang.label) return;
+          const lbl = String(ang.label).trim();
+          const hasEq = /[=<>≤≥≠≈]/.test(lbl);
+          const angleName = (ang.from && ang.vertex && ang.to) ? `∠${ang.from}${ang.vertex}${ang.to}` : "";
+          const expr = (!hasEq && angleName) ? `${angleName} = ${lbl}` : lbl;
+          pushFormula("Số đo góc", expr);
+        });
+      }
+
+      if (geoData && Array.isArray(geoData.circles)) {
+        geoData.circles.forEach(c => {
+          if (!c || !c.label) return;
+          pushFormula("Đường tròn", String(c.label).trim());
+        });
+      }
+
+      if (geoData && Array.isArray(geoData.vertices)) {
+        const is2D = geoData.dimension === "2D";
+        geoData.vertices.forEach(v => {
+          if (!v || !v.id) return;
+          const coordExpr = is2D
+            ? `${v.id}(${v.x}; ${v.y})`
+            : `${v.id}(${v.x}; ${v.y}; ${v.z ?? 0})`;
+          pushFormula("Tọa độ đỉnh", coordExpr);
+        });
+      }
+
+      const xmlParts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<ommlEquations xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+      ];
+      items.forEach(item => {
+        xmlParts.push(`  <!-- ${xmlEscape(item.category)}: ${xmlEscape(item.expr)} -->`);
+        xmlParts.push(`  <m:oMathPara><m:oMath>${astToOmmlInnerXml(parseMathFormulaToAst(item.expr))}</m:oMath></m:oMathPara>`);
+      });
+      xmlParts.push("</ommlEquations>");
+
+      return { items, fullXml: xmlParts.join("\n") };
+    }
+
+    // --- 2. CHUYỂN AST SANG HTML EQUATION HIỂN THỊ TRỰC TIẾP TRÊN HÌNH 3D/2D ---
+    function astToEquationHtml(node) {
+      if (!node) return "";
+      switch (node.type) {
+        case "seq":
+          return (node.items || []).map(astToEquationHtml).join("");
+        case "var":
+          return `<span class="eq-var">${escapeHtmlAttr(node.text)}</span>`;
+        case "upright":
+          return `<span class="eq-upright">${escapeHtmlAttr(node.text)}</span>`;
+        case "op":
+          return `<span class="eq-op">${escapeHtmlAttr(node.text)}</span>`;
+        case "frac":
+          return `<span class="eq-frac"><span class="eq-frac-num">${astToEquationHtml(node.num)}</span><span class="eq-frac-den">${astToEquationHtml(node.den)}</span></span>`;
+        case "rad": {
+          const degHtml = node.deg ? `<span class="eq-rad-deg">${astToEquationHtml(node.deg)}</span>` : "";
+          return `<span class="eq-rad">${degHtml}<span class="eq-rad-sym">√</span><span class="eq-rad-body">${astToEquationHtml(node.body)}</span></span>`;
+        }
+        case "script": {
+          const baseHtml = astToEquationHtml(node.base);
+          if (node.sub && node.sup) {
+            return `${baseHtml}<span class="eq-subsup"><span>${astToEquationHtml(node.sup)}</span><span>${astToEquationHtml(node.sub)}</span></span>`;
+          }
+          if (node.sub) {
+            return `${baseHtml}<sub class="eq-sub">${astToEquationHtml(node.sub)}</sub>`;
+          }
+          if (node.sup) {
+            return `${baseHtml}<sup class="eq-sup">${astToEquationHtml(node.sup)}</sup>`;
+          }
+          return baseHtml;
+        }
+        case "delim":
+          return `<span class="eq-upright">${escapeHtmlAttr(node.open || "(")}</span>${astToEquationHtml(node.body)}<span class="eq-upright">${escapeHtmlAttr(node.close || ")")}</span>`;
+        case "accent":
+          return `<span class="eq-over">${astToEquationHtml(node.body)}</span>`;
+        default:
+          return "";
+      }
+    }
+
+    function renderMathToElement(el, rawText, options = {}) {
+      const isVertex = Boolean(options.isVertex);
+      const raw = String(rawText ?? "").trim();
+      const ommlXml = expressionToOmmlXml(raw, { isVertex, standalone: false, block: false });
+      el.dataset.rawLabel = raw;
+      el.dataset.omml = ommlXml;
+
+      const segments = isVertex ? [{ type: "math", value: raw }] : splitMixedTextAndMath(raw);
+      const html = segments.map(seg => {
+        if (seg.type === "text") {
+          return `<span class="eq-upright">${escapeHtmlAttr(seg.value)}</span>`;
+        }
+        return astToEquationHtml(parseMathFormulaToAst(seg.value, { isVertex }));
+      }).join("");
+
+      el.innerHTML = `<span class="eq-inline">${html}</span>`;
+      return ommlXml;
+    }
+
+    // --- 3. VẼ CÔNG THỨC EQUATION TRỰC TIẾP LÊN CANVAS 2D (CHỤP ẢNH PNG & WORD SẮC NÉT) ---
+    function drawEquationOnCanvas(ctx, rawText, cx, cy, baseFontSize, dpr, isVertex, isLight) {
+      const raw = String(rawText ?? "").trim();
+      if (!raw) return;
+
+      const segments = isVertex ? [{ type: "math", value: raw }] : splitMixedTextAndMath(raw);
+      const rootItems = segments.map(seg => {
+        if (seg.type === "text") return { type: "upright", text: seg.value };
+        return parseMathFormulaToAst(seg.value, { isVertex });
+      });
+      const rootAst = rootItems.length === 1 ? rootItems[0] : { type: "seq", items: rootItems };
+
+      const haloColor = isLight ? "rgba(255, 255, 255, 0.96)" : "rgba(15, 23, 42, 0.94)";
+      const inkColor = isLight
+        ? (isVertex ? "#0f172a" : "#1d4ed8")
+        : (isVertex ? "#fbbf24" : "#7dd3fc");
+      const fontFamily = '"Times New Roman", Times, "Tinos", serif';
+
+      function setFont(size, italic) {
+        ctx.font = `${italic ? "italic " : ""}700 ${Math.max(8, Math.round(size))}px ${fontFamily}`;
+      }
+
+      function measureNode(node, size) {
+        if (!node) return { w: 0, asc: size * 0.72, desc: size * 0.24 };
+        switch (node.type) {
+          case "seq": {
+            let w = 0;
+            let asc = size * 0.65;
+            let desc = size * 0.22;
+            const children = (node.items || []).map(ch => measureNode(ch, size));
+            children.forEach(m => {
+              w += m.w;
+              if (m.asc > asc) asc = m.asc;
+              if (m.desc > desc) desc = m.desc;
+            });
+            return { w, asc, desc, children };
+          }
+          case "var":
+          case "upright": {
+            const italic = node.type === "var";
+            setFont(size, italic);
+            const w = ctx.measureText(node.text).width + (italic ? size * 0.06 : 0);
+            return { w, asc: size * 0.74, desc: size * 0.24 };
+          }
+          case "op": {
+            setFont(size, false);
+            const pad = node.text === "," || node.text === ";" ? size * 0.08 : size * 0.22;
+            const w = ctx.measureText(node.text).width + pad * 2;
+            return { w, asc: size * 0.72, desc: size * 0.24, pad };
+          }
+          case "delim": {
+            setFont(size, false);
+            const openW = ctx.measureText(node.open || "(").width;
+            const closeW = ctx.measureText(node.close || ")").width;
+            const bm = measureNode(node.body, size);
+            return {
+              w: openW + bm.w + closeW + size * 0.06,
+              asc: Math.max(bm.asc, size * 0.78),
+              desc: Math.max(bm.desc, size * 0.26),
+              openW,
+              closeW,
+              bm
+            };
+          }
+          case "frac": {
+            const subSize = size * 0.84;
+            const nm = measureNode(node.num, subSize);
+            const dm = measureNode(node.den, subSize);
+            const barPad = size * 0.16;
+            const w = Math.max(nm.w, dm.w) + barPad * 2;
+            const gap = Math.max(2, size * 0.14);
+            const midShift = size * 0.28; // trục ngang phân số nằm trên đường cơ sở một chút
+            const asc = midShift + gap + nm.asc + nm.desc;
+            const desc = Math.max(size * 0.24, gap + dm.asc + dm.desc - midShift);
+            return { w, asc, desc, nm, dm, subSize, gap, midShift };
+          }
+          case "rad": {
+            const bm = measureNode(node.body, size);
+            const degSize = size * 0.56;
+            const degM = node.deg ? measureNode(node.deg, degSize) : null;
+            const hookW = size * 0.58 + (degM ? Math.max(0, degM.w - size * 0.22) : 0);
+            const topPad = Math.max(2, size * 0.16);
+            const rightPad = size * 0.12;
+            return {
+              w: hookW + bm.w + rightPad,
+              asc: bm.asc + topPad,
+              desc: bm.desc,
+              bm,
+              degM,
+              degSize,
+              hookW,
+              topPad,
+              rightPad
+            };
+          }
+          case "script": {
+            const bm = measureNode(node.base, size);
+            const scSize = size * 0.70;
+            const subM = node.sub ? measureNode(node.sub, scSize) : null;
+            const supM = node.sup ? measureNode(node.sup, scSize) : null;
+            const scW = Math.max(subM ? subM.w : 0, supM ? supM.w : 0);
+            const subShift = size * 0.24;
+            const supShift = size * 0.42;
+            const asc = Math.max(bm.asc, supM ? supShift + supM.asc : 0);
+            const desc = Math.max(bm.desc, subM ? subShift + subM.desc : 0);
+            return { w: bm.w + scW + size * 0.04, asc, desc, bm, subM, supM, scSize, subShift, supShift };
+          }
+          case "accent": {
+            const bm = measureNode(node.body, size);
+            const topPad = Math.max(2, size * 0.16);
+            return { w: bm.w + size * 0.08, asc: bm.asc + topPad, desc: bm.desc, bm, topPad };
+          }
+          default:
+            return { w: 0, asc: size * 0.72, desc: size * 0.24 };
+        }
+      }
+
+      function drawStrokeAndFillText(text, x, baselineY, size, italic, isHaloPass) {
+        setFont(size, italic);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        if (isHaloPass) {
+          ctx.lineJoin = "round";
+          ctx.lineWidth = Math.max(2.4, (isVertex ? 4.0 : 3.3) * dpr);
+          ctx.strokeStyle = haloColor;
+          ctx.strokeText(text, x, baselineY);
+        } else {
+          ctx.fillStyle = inkColor;
+          ctx.fillText(text, x, baselineY);
+        }
+      }
+
+      function drawStrokePath(drawFn, lineW, isHaloPass) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        drawFn();
+        if (isHaloPass) {
+          ctx.lineWidth = lineW + Math.max(2.4, 2.8 * dpr);
+          ctx.strokeStyle = haloColor;
+        } else {
+          ctx.lineWidth = lineW;
+          ctx.strokeStyle = inkColor;
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawNode(node, m, x, baselineY, size, isHaloPass) {
+        if (!node) return;
+        switch (node.type) {
+          case "seq": {
+            let curX = x;
+            (node.items || []).forEach((ch, idx) => {
+              const cm = m.children[idx];
+              drawNode(ch, cm, curX, baselineY, size, isHaloPass);
+              curX += cm.w;
+            });
+            break;
+          }
+          case "var":
+          case "upright":
+            drawStrokeAndFillText(node.text, x, baselineY, size, node.type === "var", isHaloPass);
+            break;
+          case "op":
+            drawStrokeAndFillText(node.text, x + m.pad, baselineY, size, false, isHaloPass);
+            break;
+          case "delim":
+            drawStrokeAndFillText(node.open || "(", x, baselineY, size, false, isHaloPass);
+            drawNode(node.body, m.bm, x + m.openW + size * 0.03, baselineY, size, isHaloPass);
+            drawStrokeAndFillText(node.close || ")", x + m.openW + m.bm.w + size * 0.05, baselineY, size, false, isHaloPass);
+            break;
+          case "frac": {
+            const barY = baselineY - m.midShift;
+            const numBaseY = barY - m.gap - m.nm.desc;
+            const denBaseY = barY + m.gap + m.dm.asc;
+            const numX = x + (m.w - m.nm.w) * 0.5;
+            const denX = x + (m.w - m.dm.w) * 0.5;
+            drawNode(node.num, m.nm, numX, numBaseY, m.subSize, isHaloPass);
+            drawNode(node.den, m.dm, denX, denBaseY, m.subSize, isHaloPass);
+            drawStrokePath(() => {
+              ctx.moveTo(x + 1, barY);
+              ctx.lineTo(x + m.w - 1, barY);
+            }, Math.max(1.2, size * 0.08), isHaloPass);
+            break;
+          }
+          case "rad": {
+            const topY = baselineY - m.asc + Math.max(1, size * 0.05);
+            const botY = baselineY + Math.min(m.desc * 0.6, size * 0.16);
+            const hookStartX = x + m.hookW - size * 0.54;
+            const valleyX = x + m.hookW - size * 0.28;
+            const peakX = x + m.hookW - size * 0.04;
+            const endX = x + m.w - size * 0.04;
+            drawStrokePath(() => {
+              ctx.moveTo(hookStartX, baselineY - size * 0.34);
+              ctx.lineTo(hookStartX + size * 0.10, baselineY - size * 0.40);
+              ctx.lineTo(valleyX, botY);
+              ctx.lineTo(peakX, topY);
+              ctx.lineTo(endX, topY);
+            }, Math.max(1.25, size * 0.085), isHaloPass);
+            if (node.deg && m.degM) {
+              drawNode(node.deg, m.degM, x, baselineY - size * 0.44, m.degSize, isHaloPass);
+            }
+            drawNode(node.body, m.bm, x + m.hookW, baselineY, size, isHaloPass);
+            break;
+          }
+          case "script": {
+            drawNode(node.base, m.bm, x, baselineY, size, isHaloPass);
+            const scX = x + m.bm.w + size * 0.02;
+            if (node.sub && m.subM) {
+              drawNode(node.sub, m.subM, scX, baselineY + m.subShift, m.scSize, isHaloPass);
+            }
+            if (node.sup && m.supM) {
+              drawNode(node.sup, m.supM, scX, baselineY - m.supShift, m.scSize, isHaloPass);
+            }
+            break;
+          }
+          case "accent": {
+            const topY = baselineY - m.asc + Math.max(1, size * 0.06);
+            drawNode(node.body, m.bm, x + size * 0.04, baselineY, size, isHaloPass);
+            drawStrokePath(() => {
+              ctx.moveTo(x + size * 0.04, topY);
+              ctx.lineTo(x + size * 0.04 + m.bm.w, topY);
+            }, Math.max(1.1, size * 0.075), isHaloPass);
+            break;
+          }
+        }
+      }
+
+      const rootMetrics = measureNode(rootAst, baseFontSize);
+      const startX = cx - rootMetrics.w * 0.5;
+      const baselineY = cy + (rootMetrics.asc - rootMetrics.desc) * 0.5;
+
+      ctx.save();
+      drawNode(rootAst, rootMetrics, startX, baselineY, baseFontSize, true);
+      drawNode(rootAst, rootMetrics, startX, baselineY, baseFontSize, false);
+      ctx.restore();
+    }
+
+    // Chụp ảnh hình vẽ 3D/2D sắc nét, gộp đầy đủ nhãn đỉnh & công thức Equation chuẩn OMML
     function captureGeometrySnapshot() {
       if (!renderer || !scene || !camera) return null;
 
@@ -4920,13 +6033,18 @@
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(srcCanvas, 0, 0, w, h);
 
-      // Gộp các nhãn đỉnh & nhãn cạnh (CSS2DObject) đúng vị trí đã giải chống chồng lấn trên màn hình
+      // Gộp các nhãn đỉnh & nhãn công thức toán theo chuẩn Equation đúng vị trí chống chồng lấn
       if (showLabels && Array.isArray(currentLabels) && currentLabels.length > 0) {
         const worldPos = new THREE.Vector3();
         currentLabels.forEach(labelObj => {
           if (!labelObj || !labelObj.visible || !labelObj.element) return;
-          const text = (labelObj.element.textContent || "").trim();
-          if (!text) return;
+          const rawText = (
+            (labelObj.userData && labelObj.userData.rawLabel) ||
+            labelObj.element.dataset.rawLabel ||
+            labelObj.element.textContent ||
+            ""
+          ).trim();
+          if (!rawText) return;
 
           labelObj.getWorldPosition(worldPos);
           worldPos.project(camera);
@@ -4939,22 +6057,8 @@
           if (px < -40 || px > w + 40 || py < -40 || py > h + 40) return;
 
           const isVertex = labelObj.element.classList.contains("vertex-label-pill");
-          const fontSize = Math.round((isVertex ? 15 : 12) * dpr);
-          ctx.save();
-          ctx.font = isVertex
-            ? `700 ${fontSize}px "Times New Roman", Times, "Tinos", serif`
-            : `700 ${fontSize}px "Times New Roman", Times, "Tinos", serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.lineJoin = "round";
-          ctx.lineWidth = Math.max(2.5, (isVertex ? 4.2 : 3.4) * dpr);
-          ctx.strokeStyle = isLightCanvas ? "rgba(255, 255, 255, 0.96)" : "rgba(15, 23, 42, 0.94)";
-          ctx.strokeText(text, px, py);
-          ctx.fillStyle = isLightCanvas
-            ? (isVertex ? "#0f172a" : "#1d4ed8")
-            : (isVertex ? "#fbbf24" : "#7dd3fc");
-          ctx.fillText(text, px, py);
-          ctx.restore();
+          const fontSize = Math.round((isVertex ? 15 : 13) * dpr);
+          drawEquationOnCanvas(ctx, rawText, px, py, fontSize, dpr, isVertex, isLightCanvas);
         });
       }
 
@@ -5202,7 +6306,7 @@
       }
     }
 
-    // 2. Tải file Word chuẩn (.docx OOXML) gồm đề bài, hình vẽ nhúng sắc nét, mô tả & bảng tọa độ
+    // 2. Tải file Word chuẩn (.docx OOXML + Equation OMML XML) gồm đề bài, hình vẽ sắc nét, công thức OMML & bảng tọa độ
     function exportGeometryAsWord() {
       try {
         const snapshot = captureGeometrySnapshot();
@@ -5212,6 +6316,7 @@
         }
 
         const { promptText, title, description, dimension, vertices } = getExportContextData();
+        const ommlBundle = buildFigureOmmlXmlBundle(currentGeometryData);
         const pngBytes = dataUrlToUint8Array(snapshot.dataUrl);
 
         // Quy đổi kích thước ảnh sang EMU (vừa gọn khổ giấy A4, tối đa 6.1 inch ngang x 4.4 inch cao)
@@ -5225,14 +6330,32 @@
           cx = Math.round(cy * ratio);
         }
 
-        const makeParagraph = (text, opts = {}) => {
+        const makeTextRunXml = (text, opts = {}) => {
           const boldXml = opts.bold ? "<w:b/>" : "";
           const italicXml = opts.italic ? "<w:i/>" : "";
           const colorXml = opts.color ? `<w:color w:val="${opts.color}"/>` : "";
           const sizeXml = opts.size ? `<w:sz w:val="${opts.size}"/><w:szCs w:val="${opts.size}"/>` : '<w:sz w:val="24"/><w:szCs w:val="24"/>';
+          return `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${boldXml}${italicXml}${colorXml}${sizeXml}</w:rPr><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r>`;
+        };
+
+        const makeParagraph = (text, opts = {}) => {
           const alignXml = opts.align ? `<w:jc w:val="${opts.align}"/>` : "";
           const spacingXml = `<w:spacing w:before="${opts.before ?? 60}" w:after="${opts.after ?? 100}" w:line="276" w:lineRule="auto"/>`;
-          return `<w:p><w:pPr>${alignXml}${spacingXml}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${boldXml}${italicXml}${colorXml}${sizeXml}</w:rPr><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r></w:p>`;
+          return `<w:p><w:pPr>${alignXml}${spacingXml}</w:pPr>${makeTextRunXml(text, opts)}</w:p>`;
+        };
+
+        // Tạo đoạn văn Word tự động nhúng các công thức toán học thành Equation OMML XML (<m:oMath>) chỉnh sửa trực tiếp
+        const makeRichMathParagraph = (text, opts = {}) => {
+          const alignXml = opts.align ? `<w:jc w:val="${opts.align}"/>` : "";
+          const spacingXml = `<w:spacing w:before="${opts.before ?? 40}" w:after="${opts.after ?? 80}" w:line="276" w:lineRule="auto"/>`;
+          const segments = splitMixedTextAndMath(text);
+          const contentXml = segments.map(seg => {
+            if (seg.type === "math") {
+              return expressionToOmmlXml(seg.value, { standalone: false, block: false });
+            }
+            return makeTextRunXml(seg.value, opts);
+          }).join("");
+          return `<w:p><w:pPr>${alignXml}${spacingXml}</w:pPr>${contentXml}</w:p>`;
         };
 
         const bodyParts = [];
@@ -5242,7 +6365,7 @@
         if (promptText) {
           bodyParts.push(makeParagraph("1. Đề bài toán hình học", { bold: true, color: "0F172A", size: 26, before: 120, after: 80 }));
           promptText.split(/\r?\n/).forEach(line => {
-            if (line.trim()) bodyParts.push(makeParagraph(line.trim(), { color: "1E293B", size: 23, before: 20, after: 60 }));
+            if (line.trim()) bodyParts.push(makeRichMathParagraph(line.trim(), { color: "1E293B", size: 24, before: 20, after: 60 }));
           });
         }
 
@@ -5264,9 +6387,22 @@
         );
 
         let secIndex = promptText ? 3 : 2;
+        const figureFormulas = ommlBundle.items.filter(it => it.category !== "Tọa độ đỉnh");
+        if (figureFormulas.length > 0) {
+          bodyParts.push(makeParagraph(`${secIndex}. Các công thức toán học trong hình (Equation OMML)`, { bold: true, color: "0F172A", size: 26, before: 120, after: 70 }));
+          figureFormulas.forEach(item => {
+            bodyParts.push(
+              `<w:p><w:pPr><w:spacing w:before="30" w:after="60" w:line="276" w:lineRule="auto"/></w:pPr>` +
+              `${makeTextRunXml(`•  ${item.category}:  `, { bold: true, color: "334155", size: 23 })}` +
+              `${item.ommlInline}</w:p>`
+            );
+          });
+          secIndex++;
+        }
+
         if (description) {
           bodyParts.push(makeParagraph(`${secIndex}. Cách thiết lập tọa độ & kích thước`, { bold: true, color: "0F172A", size: 26, before: 120, after: 60 }));
-          bodyParts.push(makeParagraph(description, { color: "334155", size: 22, before: 20, after: 100 }));
+          bodyParts.push(makeRichMathParagraph(description, { color: "334155", size: 23, before: 20, after: 100 }));
           secIndex++;
         }
 
@@ -5275,19 +6411,24 @@
           const headers = dimension === "2D" ? ["Đỉnh", "Tọa độ X", "Tọa độ Y"] : ["Đỉnh", "Tọa độ X", "Tọa độ Y", "Tọa độ Z"];
           const colW = Math.floor(9200 / headers.length);
 
-          const makeCell = (text, isHeader = false) =>
+          const makeCell = (text, isHeader = false, isMathCell = false, isVertexCell = false) =>
             `<w:tc><w:tcPr><w:tcW w:w="${colW}" w:type="dxa"/>` +
             (isHeader ? `<w:shd w:val="clear" w:color="auto" w:fill="E2E8F0"/>` : "") +
             `<w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar></w:tcPr>` +
-            `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${isHeader ? "<w:b/>" : ""}<w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr><w:t>${xmlEscape(text)}</w:t></w:r></w:p></w:tc>`;
+            `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>` +
+            (isMathCell
+              ? expressionToOmmlXml(String(text), { isVertex: isVertexCell, standalone: false, block: false })
+              : `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${isHeader ? "<w:b/>" : ""}<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr><w:t>${xmlEscape(text)}</w:t></w:r>`
+            ) +
+            `</w:p></w:tc>`;
 
           const rowsXml = [];
-          rowsXml.push(`<w:tr>${headers.map(h => makeCell(h, true)).join("")}</w:tr>`);
+          rowsXml.push(`<w:tr>${headers.map(h => makeCell(h, true, false)).join("")}</w:tr>`);
           vertices.forEach(v => {
             const vals = dimension === "2D"
               ? [v.id, v.x, v.y]
               : [v.id, v.x, v.y, v.z ?? 0];
-            rowsXml.push(`<w:tr>${vals.map(val => makeCell(val, false)).join("")}</w:tr>`);
+            rowsXml.push(`<w:tr>${vals.map((val, colIdx) => makeCell(val, false, true, colIdx === 0)).join("")}</w:tr>`);
           });
 
           bodyParts.push(
@@ -5306,6 +6447,7 @@
         const documentXml =
           `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
           `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ` +
+          `xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" ` +
           `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
           `xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">` +
           `<w:body>${bodyParts.join("")}` +
