@@ -175,8 +175,8 @@
 
         <div class="w-px h-4 bg-slate-200 mx-1"></div>
 
-        <button id="btnAutoRotate" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Tự động xoay">
-          <i class="fa-solid fa-rotate mr-1"></i>Xoay
+        <button id="btnAutoRotate" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Tự động xoay chậm, đều qua đủ 8 góc nhìn (4 mặt trên + 4 mặt dưới và mặt đáy)">
+          <i id="autoRotateIcon" class="fa-solid fa-rotate mr-1"></i><span id="autoRotateLabel">Xoay</span>
         </button>
         <button id="btnExportPNG" class="px-2.5 py-1.5 hover:bg-blue-50 rounded-xl text-slate-700 hover:text-blue-700 font-medium text-xs transition" title="Tải ảnh PNG">
           <i class="fa-solid fa-download mr-1"></i>Ảnh
@@ -952,6 +952,18 @@
 
     // Biến trạng thái UI
     let isAutoRotating = false;
+    const fourFaceTour = {
+      active: false,
+      isUserDragging: false,
+      theta: 0,
+      phiPhase: 0,
+      phiAmplitude: 0.74,   // Quét mượt từ ~42° trên đường chân trời xuống ~42° dưới đáy -> thấy trọn đủ 8 mặt (trên + dưới + mặt đáy)
+      omegaTheta: 0.28,     // Tốc độ xoay ngang chậm, đều (~0.0047 rad/khung hình ở 60fps)
+      omegaPhi: 0.14,       // Nửa tần số ngang: vòng 1 quét đủ 4 góc tầng trên, vòng 2 quét đủ 4 góc tầng dưới & mặt đáy
+      lastFrameTime: 0
+    };
+    const _tourOffset = new THREE.Vector3();
+    const _tourSpherical = new THREE.Spherical();
     let showLabels = true;
     let showGrid = false; // Mặc định ẩn lưới — người dùng bấm nút "Lưới" khi cần bật
     let showFaces = true;
@@ -1181,6 +1193,21 @@
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.05;
+
+      // Tạm dừng quỹ đạo tự xoay khi người học chủ động kéo chuột xoay mô hình, nhả chuột sẽ xoay tiếp mượt mà
+      renderer.domElement.addEventListener("pointerdown", () => {
+        fourFaceTour.isUserDragging = true;
+      });
+      const releaseCanvasDrag = () => {
+        if (!fourFaceTour.isUserDragging) return;
+        fourFaceTour.isUserDragging = false;
+        if (fourFaceTour.active && camera && controls) {
+          syncOrbitAnglesFromCamera();
+          fourFaceTour.lastFrameTime = performance.now();
+        }
+      };
+      window.addEventListener("pointerup", releaseCanvasDrag);
+      window.addEventListener("pointercancel", releaseCanvasDrag);
 
       // 6. Ánh sáng môi trường
       const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
@@ -1687,12 +1714,83 @@
       }
     }
 
+    function syncOrbitAnglesFromCamera() {
+      if (!camera || !controls) return;
+      _tourOffset.copy(camera.position).sub(controls.target);
+      if (_tourOffset.lengthSq() < 0.01) {
+        _tourOffset.set(7, 7, 10);
+      }
+      _tourSpherical.setFromVector3(_tourOffset);
+      fourFaceTour.theta = _tourSpherical.theta;
+      // Khớp pha góc nghiêng với góc camera hiện tại để không bị giật khi bật xoay hoặc nhả chuột
+      const cosVal = Math.max(-1, Math.min(1, (Math.PI / 2 - _tourSpherical.phi) / fourFaceTour.phiAmplitude));
+      fourFaceTour.phiPhase = Math.acos(cosVal);
+    }
+
+    function updateAutoRotateButtonUI() {
+      const btn = document.getElementById("btnAutoRotate");
+      const icon = document.getElementById("autoRotateIcon");
+      const label = document.getElementById("autoRotateLabel");
+      if (!btn || !icon || !label) return;
+
+      if (fourFaceTour.active) {
+        btn.className = "px-2.5 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-semibold text-xs transition";
+        icon.className = "fa-solid fa-rotate animate-spin mr-1";
+        label.textContent = "Đang xoay";
+      } else {
+        btn.className = "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition";
+        icon.className = "fa-solid fa-rotate mr-1";
+        label.textContent = "Xoay";
+      }
+    }
+
+    function startFourFaceTour() {
+      if (!camera || !controls) return;
+      if (is2DLocked) {
+        is2DLocked = false;
+        controls.enableRotate = true;
+      }
+
+      syncOrbitAnglesFromCamera();
+      fourFaceTour.active = true;
+      isAutoRotating = true;
+      fourFaceTour.lastFrameTime = performance.now();
+      updateAutoRotateButtonUI();
+      logConsole("Bắt đầu xoay chậm, đều quan sát đủ 8 góc nhìn (cả 4 mặt tầng trên, 4 mặt tầng dưới và mặt đáy).");
+    }
+
+    function stopFourFaceTour() {
+      fourFaceTour.active = false;
+      isAutoRotating = false;
+      updateAutoRotateButtonUI();
+    }
+
+    function updateFourFaceTourStep(now) {
+      if (!fourFaceTour.active || fourFaceTour.isUserDragging || !camera || !controls) return;
+
+      const dt = Math.min(0.05, Math.max(0, (now - fourFaceTour.lastFrameTime) / 1000));
+      fourFaceTour.lastFrameTime = now;
+      if (dt <= 0) return;
+
+      // Xoay ngang chậm đều 360° kết hợp nghiêng dọc cực êm đi qua cả phía trên lẫn phía dưới mặt đáy
+      fourFaceTour.theta += fourFaceTour.omegaTheta * dt;
+      fourFaceTour.phiPhase += fourFaceTour.omegaPhi * dt;
+
+      const currentRadius = Math.max(2, camera.position.distanceTo(controls.target));
+      const phi = Math.PI / 2 - fourFaceTour.phiAmplitude * Math.cos(fourFaceTour.phiPhase);
+
+      _tourSpherical.set(currentRadius, phi, fourFaceTour.theta);
+      _tourOffset.setFromSpherical(_tourSpherical);
+      camera.position.copy(controls.target).add(_tourOffset);
+      camera.lookAt(controls.target);
+    }
+
     // Vòng lặp render liên tục
     function animate() {
       requestAnimationFrame(animate);
 
-      if (isAutoRotating) {
-        scene.rotation.y += 0.005;
+      if (fourFaceTour.active) {
+        updateFourFaceTourStep(performance.now());
       }
 
       controls.update();
@@ -4350,6 +4448,8 @@
 
       // Toolbar Controls
       document.getElementById("btnResetCam").addEventListener("click", () => {
+        stopFourFaceTour();
+        if (scene) scene.rotation.set(0, 0, 0);
         camera.position.set(7, 7, 10);
         camera.lookAt(0, 0, 0);
         controls.reset();
@@ -4359,6 +4459,7 @@
         is2DLocked = !is2DLocked;
         controls.enableRotate = !is2DLocked;
         if (is2DLocked) {
+          stopFourFaceTour();
           camera.position.set(0, 0, 10);
           camera.lookAt(0, 0, 0);
           logConsole("Đã chuyển sang chế độ nhìn 2D (khóa trục xoay).");
@@ -4408,12 +4509,10 @@
       }
 
       document.getElementById("btnAutoRotate").addEventListener("click", () => {
-        isAutoRotating = !isAutoRotating;
-        const btn = document.getElementById("btnAutoRotate");
-        if (isAutoRotating) {
-          btn.className = "px-2.5 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-semibold text-xs transition";
+        if (fourFaceTour.active) {
+          stopFourFaceTour();
         } else {
-          btn.className = "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition";
+          startFourFaceTour();
         }
       });
 
