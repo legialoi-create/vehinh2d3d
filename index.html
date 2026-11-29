@@ -137,65 +137,88 @@
     }
   </style>
 </head>
-<body class="h-full flex flex-col font-sans overflow-hidden bg-slate-50 text-slate-800 antialiased">
+<body class="h-full flex flex-col lg:flex-row font-sans overflow-hidden bg-slate-50 text-slate-800 antialiased">
 
-  <!-- ==================== HEADER BAR ==================== -->
-  <header class="min-h-[60px] bg-white border-b border-slate-200/90 px-4 py-2 flex flex-wrap items-center justify-between gap-2.5 shrink-0 z-20 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-    <div class="flex items-center space-x-2.5 shrink-0">
+  <!-- ==================== VERTICAL RIGHT TOOL RAIL (HEADER) ==================== -->
+  <header
+    id="appToolRail"
+    class="bg-white border-b lg:border-b-0 lg:border-l border-slate-200/90 px-3 py-2 lg:px-1.5 lg:py-3 flex flex-wrap lg:flex-col lg:flex-nowrap items-center justify-between gap-2 lg:gap-2.5 shrink-0 z-20 lg:order-last lg:w-[76px] lg:h-full lg:overflow-y-auto shadow-[0_1px_3px_rgba(15,23,42,0.04)] lg:shadow-[-1px_0_6px_rgba(15,23,42,0.04)]"
+  >
+    <!-- 1. Brand Identity -->
+    <div class="flex lg:flex-col items-center gap-2 lg:gap-1 shrink-0 lg:w-full lg:pb-2 lg:border-b lg:border-slate-100">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-blue-500 to-sky-400 flex items-center justify-center shadow-md shadow-blue-500/20 ring-1 ring-blue-600/10">
-        <i class="fa-solid fa-shapes text-white text-base"></i>
+        <i class="fa-solid fa-shapes text-white text-sm"></i>
       </div>
-      <h1 class="font-extrabold text-base tracking-tight text-slate-900 whitespace-nowrap">
+      <h1 class="font-extrabold text-sm lg:text-[10px] tracking-tight text-slate-900 whitespace-nowrap leading-none">
         AI 2D-3D
       </h1>
     </div>
 
-    <!-- Controls toolbar + Status indicator (cùng hàng, thanh công cụ nằm bên trái trạng thái) -->
-    <div class="flex flex-wrap items-center justify-end gap-2.5 text-xs">
-      <!-- Controls toolbar -->
-      <div class="bg-slate-50/90 border border-slate-200/90 p-1 rounded-xl flex flex-wrap items-center gap-0.5">
-        <button id="btnResetCam" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Đặt lại Camera">
-          <i class="fa-solid fa-arrows-to-dot text-slate-500 mr-1"></i>Reset
-        </button>
-        <button id="btnToggle2D3D" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Khóa/Mở Xoay 3D">
-          <i class="fa-solid fa-cube text-indigo-600 mr-1"></i>3D/2D
-        </button>
-        <button id="btnToggleLabels" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl text-blue-700 font-semibold text-xs transition" title="Ẩn/Hiện Tên đỉnh">
-          <i class="fa-solid fa-tag mr-1"></i>Nhãn
-        </button>
-        <button id="btnToggleGrid" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition" title="Ẩn/Hiện Lưới (mặc định ẩn)">
-          <i class="fa-solid fa-border-all mr-1"></i>Lưới
-        </button>
-        <button id="btnToggleFaces" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 rounded-xl text-amber-700 font-semibold text-xs transition" title="Ẩn/Hiện Tô mặt">
-          <i class="fa-solid fa-layer-group mr-1"></i>Mặt
-        </button>
-        <button id="btnToggleCanvasBg" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-slate-700 font-semibold text-xs transition" title="Chuyển đổi nền Trắng (tương phản cao) / nền Tối">
-          <i id="canvasBgIcon" class="fa-solid fa-moon text-indigo-600 mr-1"></i><span id="canvasBgLabel">Nền tối</span>
-        </button>
+    <!-- 2. Nhóm công cụ đồ họa khoa học (Góc nhìn • Hiển thị • Xuất) -->
+    <div class="flex flex-wrap lg:flex-col lg:flex-nowrap items-center justify-end lg:justify-start gap-1.5 lg:gap-2 lg:w-full lg:flex-1 text-xs">
 
-        <div class="w-px h-4 bg-slate-200 mx-1"></div>
-
-        <button id="btnAutoRotate" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Tự động xoay chậm, đều qua đủ 8 góc nhìn (4 mặt trên + 4 mặt dưới và mặt đáy)">
-          <i id="autoRotateIcon" class="fa-solid fa-rotate mr-1"></i><span id="autoRotateLabel">Xoay</span>
+      <!-- Nhóm A: Góc nhìn & Camera -->
+      <div class="flex lg:flex-col items-center gap-0.5 lg:gap-1 lg:w-full">
+        <span class="hidden lg:block text-[8px] font-bold uppercase tracking-wider text-slate-400 mb-0.5 select-none">Góc nhìn</span>
+        <button id="btnResetCam" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Đặt lại góc nhìn Camera mặc định">
+          <i class="fa-solid fa-arrows-to-dot text-slate-500 lg:text-[13px]"></i><span>Reset</span>
         </button>
-        <button id="btnExportPNG" class="px-2.5 py-1.5 hover:bg-blue-50 rounded-xl text-slate-700 hover:text-blue-700 font-medium text-xs transition" title="Tải ảnh PNG">
-          <i class="fa-solid fa-download mr-1"></i>Ảnh
+        <button id="btnToggle2D3D" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Chuyển đổi góc nhìn 3D / khóa mặt phẳng 2D">
+          <i class="fa-solid fa-cube text-indigo-600 lg:text-[13px]"></i><span>3D/2D</span>
         </button>
-        <button id="btnViewJSON" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Xem JSON Tọa độ">
-          <i class="fa-solid fa-code mr-1"></i>JSON
+        <button id="btnAutoRotate" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Tự động xoay chậm, đều qua đủ 8 góc nhìn (4 mặt trên + 4 mặt dưới và mặt đáy)">
+          <i id="autoRotateIcon" class="fa-solid fa-rotate lg:text-[13px]"></i><span id="autoRotateLabel">Xoay</span>
         </button>
       </div>
 
-      <!-- Status indicator -->
-      <div id="statusBadge" class="shrink-0 whitespace-nowrap flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-700 font-medium shadow-[0_1px_2px_rgba(16,185,129,0.06)]">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span id="statusText">Sẵn sàng nhận đề bài</span>
+      <div class="w-px h-4 lg:w-9 lg:h-px bg-slate-200/90 shrink-0"></div>
+
+      <!-- Nhóm B: Hiển thị hình học -->
+      <div class="flex lg:flex-col items-center gap-0.5 lg:gap-1 lg:w-full">
+        <span class="hidden lg:block text-[8px] font-bold uppercase tracking-wider text-slate-400 mb-0.5 select-none">Hiển thị</span>
+        <button id="btnToggleLabels" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200/70 text-xs lg:text-[10px] lg:leading-tight transition" title="Ẩn/Hiện tên đỉnh và nhãn cạnh">
+          <i class="fa-solid fa-tag lg:text-[13px]"></i><span>Nhãn</span>
+        </button>
+        <button id="btnToggleGrid" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Ẩn/Hiện hệ trục & lưới tọa độ (mặc định ẩn)">
+          <i class="fa-solid fa-border-all lg:text-[13px]"></i><span>Lưới</span>
+        </button>
+        <button id="btnToggleFaces" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold border border-amber-200/70 text-xs lg:text-[10px] lg:leading-tight transition" title="Ẩn/Hiện tô màu các mặt đa diện">
+          <i class="fa-solid fa-layer-group lg:text-[13px]"></i><span>Mặt</span>
+        </button>
+        <button id="btnToggleCanvasBg" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs lg:text-[10px] lg:leading-tight transition" title="Chuyển đổi nền Trắng (tương phản cao) / nền Tối">
+          <i id="canvasBgIcon" class="fa-solid fa-moon text-indigo-600 lg:text-[13px]"></i><span id="canvasBgLabel">Nền tối</span>
+        </button>
+      </div>
+
+      <div class="w-px h-4 lg:w-9 lg:h-px bg-slate-200/90 shrink-0"></div>
+
+      <!-- Nhóm C: Xuất & Dữ liệu -->
+      <div class="flex lg:flex-col items-center gap-0.5 lg:gap-1 lg:w-full">
+        <span class="hidden lg:block text-[8px] font-bold uppercase tracking-wider text-slate-400 mb-0.5 select-none">Xuất</span>
+        <button id="btnExportPNG" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-blue-50 text-slate-600 hover:text-blue-700 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Tải ảnh PNG tự động cắt gọn viền để dán thẳng vào Word">
+          <i class="fa-solid fa-download lg:text-[13px]"></i><span>Ảnh</span>
+        </button>
+        <button id="btnViewJSON" class="flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium text-xs lg:text-[10px] lg:leading-tight transition" title="Xem dữ liệu JSON tọa độ hình học">
+          <i class="fa-solid fa-code lg:text-[13px]"></i><span>JSON</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Trạng thái hệ thống (Neo gọn ở chân thanh dọc) -->
+    <div class="shrink-0 lg:w-full lg:pt-2 lg:border-t lg:border-slate-100 flex justify-center">
+      <div
+        id="statusBadge"
+        title="Sẵn sàng nhận đề bài"
+        class="flex lg:flex-col items-center justify-center gap-1.5 lg:gap-1 px-2.5 py-1 lg:px-1 lg:py-1.5 lg:w-full rounded-full lg:rounded-xl bg-emerald-50 border border-emerald-200/90 text-emerald-700 font-semibold text-[11px] lg:text-[9px] leading-tight text-center shadow-[0_1px_2px_rgba(16,185,129,0.06)]"
+      >
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        <span id="statusText" class="truncate max-w-[140px] lg:max-w-full lg:whitespace-normal lg:line-clamp-2">Sẵn sàng</span>
       </div>
     </div>
   </header>
 
   <!-- ==================== MAIN WORKSPACE ==================== -->
-  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+  <div class="flex-1 min-w-0 min-h-0 flex flex-col lg:flex-row overflow-hidden relative">
 
     <!-- LEFT COLUMN: INPUT & CONTROL PANEL -->
     <div id="leftControlPanel" class="w-full lg:w-[428px] bg-slate-50/90 border-b lg:border-b-0 lg:border-r border-slate-200/90 flex flex-col shrink-0 lg:h-full overflow-y-auto z-10">
@@ -970,12 +993,14 @@
     let is2DLocked = false;
     let isLightCanvas = true; // Mặc định luôn hiển thị nền trắng tương phản cao chuẩn SGK
 
+    const RAIL_BTN_BASE = "flex lg:flex-col items-center justify-center gap-1 lg:gap-0.5 px-2.5 py-1.5 lg:px-1 lg:py-1.5 lg:w-full rounded-xl text-xs lg:text-[10px] lg:leading-tight transition";
+
     function updateGridButtonUI() {
       const btn = document.getElementById("btnToggleGrid");
       if (!btn) return;
       btn.className = showGrid
-        ? "px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 rounded-xl text-emerald-700 font-semibold text-xs transition"
-        : "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition";
+        ? `${RAIL_BTN_BASE} bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold border border-emerald-200/70`
+        : `${RAIL_BTN_BASE} hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium`;
     }
 
     // Bảng màu tương phản cao tự động thích ứng giữa nền Đen (#0f172a) và nền Trắng (#ffffff)
@@ -1056,12 +1081,12 @@
       const label = document.getElementById("canvasBgLabel");
       if (btn && icon && label) {
         if (isLightCanvas) {
-          btn.className = "px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-slate-700 font-semibold text-xs transition";
-          icon.className = "fa-solid fa-moon text-indigo-600 mr-1";
+          btn.className = `${RAIL_BTN_BASE} bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold`;
+          icon.className = "fa-solid fa-moon text-indigo-600 lg:text-[13px]";
           label.textContent = "Nền tối";
         } else {
-          btn.className = "px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 rounded-xl text-amber-800 font-semibold text-xs transition";
-          icon.className = "fa-solid fa-sun text-amber-600 mr-1";
+          btn.className = `${RAIL_BTN_BASE} bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold border border-amber-200/70`;
+          icon.className = "fa-solid fa-sun text-amber-600 lg:text-[13px]";
           label.textContent = "Nền trắng";
         }
       }
@@ -1734,12 +1759,12 @@
       if (!btn || !icon || !label) return;
 
       if (fourFaceTour.active) {
-        btn.className = "px-2.5 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-semibold text-xs transition";
-        icon.className = "fa-solid fa-rotate animate-spin mr-1";
-        label.textContent = "Đang xoay";
+        btn.className = `${RAIL_BTN_BASE} bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-sm shadow-blue-600/25`;
+        icon.className = "fa-solid fa-rotate animate-spin lg:text-[13px]";
+        label.textContent = "Dừng";
       } else {
-        btn.className = "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition";
-        icon.className = "fa-solid fa-rotate mr-1";
+        btn.className = `${RAIL_BTN_BASE} hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium`;
+        icon.className = "fa-solid fa-rotate lg:text-[13px]";
         label.textContent = "Xoay";
       }
     }
@@ -4477,8 +4502,8 @@
         const btn = document.getElementById("btnToggleLabels");
         if (btn) {
           btn.className = showLabels
-            ? "px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl text-blue-700 font-semibold text-xs transition"
-            : "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition";
+            ? `${RAIL_BTN_BASE} bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold border border-blue-200/70`
+            : `${RAIL_BTN_BASE} hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium`;
         }
         if (showLabels) updateSmartScreenSpaceLabels(true);
       });
@@ -4495,8 +4520,8 @@
         const btn = document.getElementById("btnToggleFaces");
         if (btn) {
           btn.className = showFaces
-            ? "px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 rounded-xl text-amber-700 font-semibold text-xs transition"
-            : "px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition";
+            ? `${RAIL_BTN_BASE} bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold border border-amber-200/70`
+            : `${RAIL_BTN_BASE} hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium`;
         }
         if (currentGeometryData) renderGeometryFromJSON(currentGeometryData, true);
       });
@@ -4627,7 +4652,10 @@
             panel.style.overflow = "hidden";
             panel.style.borderRightWidth = "0px";
           } else {
-            const maxW = Math.max(MIN_WIDTH + 60, Math.floor(window.innerWidth * MAX_WIDTH_RATIO));
+            const rail = document.getElementById("appToolRail");
+            const railW = rail ? rail.getBoundingClientRect().width : 0;
+            const availW = Math.max(MIN_WIDTH + 120, window.innerWidth - railW);
+            const maxW = Math.max(MIN_WIDTH + 60, Math.floor(availW * MAX_WIDTH_RATIO));
             const clampedW = Math.min(maxW, Math.max(MIN_WIDTH, savedWidth));
             panel.style.width = `${clampedW}px`;
             panel.style.overflow = "";
@@ -4674,8 +4702,12 @@
       resizer.addEventListener("pointermove", (e) => {
         if (!isDragging) return;
         if (isDesktopLayout()) {
-          const maxW = Math.max(MIN_WIDTH + 60, Math.floor(window.innerWidth * MAX_WIDTH_RATIO));
-          const nextW = e.clientX;
+          const rail = document.getElementById("appToolRail");
+          const railW = rail ? rail.getBoundingClientRect().width : 0;
+          const availW = Math.max(360, window.innerWidth - railW);
+          const maxW = Math.max(MIN_WIDTH + 60, Math.floor(availW * MAX_WIDTH_RATIO));
+          const panelLeft = panel.getBoundingClientRect().left;
+          const nextW = e.clientX - panelLeft;
           if (nextW < COLLAPSE_THRESHOLD) {
             isCollapsed = true;
           } else {
@@ -4683,7 +4715,7 @@
             savedWidth = Math.min(maxW, Math.max(MIN_WIDTH, nextW));
           }
         } else {
-          const header = document.querySelector("header");
+          const header = document.getElementById("appToolRail") || document.querySelector("header");
           const topOffset = header ? header.getBoundingClientRect().bottom : 0;
           const nextH = e.clientY - topOffset;
           const maxH = Math.max(MIN_MOBILE_HEIGHT + 80, Math.floor(window.innerHeight * 0.65));
@@ -4766,16 +4798,27 @@
       const text = document.getElementById("generateBtnText");
       const icon = document.getElementById("generateIcon");
       const statusText = document.getElementById("statusText");
+      const statusBadge = document.getElementById("statusBadge");
+      const statusDot = document.getElementById("statusDot");
 
       btn.disabled = isLoading;
+      if (statusBadge) statusBadge.title = message || "";
       if (isLoading) {
         text.textContent = "Đang xử lý...";
         icon.className = "fa-solid fa-spinner animate-spin text-[11px]";
-        statusText.textContent = message;
+        if (statusText) statusText.textContent = "Đang xử lý";
+        if (statusBadge) {
+          statusBadge.className = "flex lg:flex-col items-center justify-center gap-1.5 lg:gap-1 px-2.5 py-1 lg:px-1 lg:py-1.5 lg:w-full rounded-full lg:rounded-xl bg-sky-50 border border-sky-200/90 text-sky-700 font-semibold text-[11px] lg:text-[9px] leading-tight text-center shadow-[0_1px_2px_rgba(14,165,233,0.08)]";
+        }
+        if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-sky-500 animate-pulse shrink-0";
       } else {
         text.textContent = "Tạo Hình Đồ Họa";
         icon.className = "fa-solid fa-play text-[11px]";
-        statusText.textContent = message;
+        if (statusText) statusText.textContent = (message && message.length <= 16) ? message : "Sẵn sàng";
+        if (statusBadge) {
+          statusBadge.className = "flex lg:flex-col items-center justify-center gap-1.5 lg:gap-1 px-2.5 py-1 lg:px-1 lg:py-1.5 lg:w-full rounded-full lg:rounded-xl bg-emerald-50 border border-emerald-200/90 text-emerald-700 font-semibold text-[11px] lg:text-[9px] leading-tight text-center shadow-[0_1px_2px_rgba(16,185,129,0.06)]";
+        }
+        if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
       }
     }
 
