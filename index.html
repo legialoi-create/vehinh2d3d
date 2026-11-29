@@ -356,71 +356,95 @@
           <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-md font-mono font-medium">Ctrl+Enter</span>
         </button>
 
-        <!-- 4. QUICK EXAMPLE PRESETS -->
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-2">
-          <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-            <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
-            Mẫu đề toán nhanh
-          </div>
-          <div class="grid grid-cols-1 gap-1.5">
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="0">
-              <span class="truncate">📐 Hình chóp S.ABCD (đáy vuông, SA ⊥ đáy)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="1">
-              <span class="truncate">🧊 Hình lập phương ABCD.A'B'C'D'</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="2">
-              <span class="truncate">🔺 Hình lăng trụ đứng tam giác ABC.A'B'C'</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="3">
-              <span class="truncate">💎 Tứ diện đều S.ABC</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="4">
-              <span class="truncate">📐 Tam giác ABC có đường cao AH, trung tuyến AM (2D)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="5">
-              <span class="truncate">🔴 Hình nón tròn xoay 3D (thiết diện qua trục)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="6">
-              <span class="truncate">🛢️ Hình trụ tròn xoay 3D (hai đáy O, O')</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="7">
-              <span class="truncate">🌐 Hình cầu 3D (mặt phẳng cắt tạo đường tròn)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="8">
-              <span class="truncate">⏳ Hình nón cụt tròn xoay 3D (đáy R1, R2)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="9">
-              <span class="truncate">🌓 Nửa hình cầu 3D (Bán cầu bán kính R)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-            <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="10">
-              <span class="truncate">✨ Tam giác cân ABC có phân giác AD (ký hiệu giả thiết 2D)</span>
-              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- 5. ERROR & LOG CONSOLE -->
-        <div class="border border-slate-200/90 rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div class="px-3.5 py-2 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between">
-            <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
-              <i class="fa-solid fa-terminal text-emerald-600"></i>
-              Nhật ký xử lý AI & Lỗi (Console)
+        <!-- 4. MENU THẢ: MẪU ĐỀ TOÁN NHANH & NHẬT KÝ HỆ THỐNG -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+          <button
+            type="button"
+            id="btnToggleLowerMenu"
+            aria-expanded="false"
+            aria-controls="lowerMenuContent"
+            class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50/90 transition"
+          >
+            <span class="text-xs font-bold text-slate-700 flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 shrink-0 rounded-lg bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600">
+                <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+              </span>
+              <span class="truncate">Mẫu đề nhanh &amp; Nhật ký AI</span>
             </span>
-            <button id="clearLogBtn" class="text-[10px] font-medium px-2 py-0.5 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition">Xóa log</button>
-          </div>
-          <div id="consoleLog" class="p-3 text-[11px] font-mono leading-relaxed space-y-1 max-h-48 overflow-y-auto bg-white text-slate-700">
-            <div class="text-slate-500">[Hệ thống]: Khởi tạo xong. Sẵn sàng phân tích đề toán...</div>
+            <span class="shrink-0 flex items-center gap-2">
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80">11 mẫu</span>
+              <i id="lowerMenuChevron" class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200"></i>
+            </span>
+          </button>
+
+          <div id="lowerMenuContent" class="hidden border-t border-slate-200/80 p-3 space-y-3 bg-slate-50/40">
+            <!-- Danh sách 11 mẫu đề toán nhanh -->
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 px-0.5">
+                <i class="fa-solid fa-shapes text-blue-500"></i>
+                Mẫu đề toán nhanh
+              </div>
+              <div class="grid grid-cols-1 gap-1.5">
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="0">
+                  <span class="truncate">📐 Hình chóp S.ABCD (đáy vuông, SA ⊥ đáy)</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="1">
+                  <span class="truncate">🧊 Hình lập phương ABCD.A'B'C'D'</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="2">
+                  <span class="truncate">🔺 Hình lăng trụ đứng tam giác ABC.A'B'C'</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="3">
+                  <span class="truncate">💎 Tứ diện đều S.ABC</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="4">
+                  <span class="truncate">📐 Tam giác ABC có đường cao AH, trung tuyến AM (2D)</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="5">
+                  <span class="truncate">🔴 Hình nón tròn xoay 3D (thiết diện qua trục)</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="6">
+                  <span class="truncate">🛢️ Hình trụ tròn xoay 3D (hai đáy O, O')</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="7">
+                  <span class="truncate">🌐 Hình cầu 3D (mặt phẳng cắt tạo đường tròn)</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="8">
+                  <span class="truncate">⏳ Hình nón cụt tròn xoay 3D (đáy R1, R2)</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="9">
+                  <span class="truncate">🌓 Nửa hình cầu 3D (Bán cầu bán kính R)</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+                <button class="preset-btn text-left px-2.5 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-blue-50/70 hover:border-blue-300 text-xs font-medium text-slate-700 hover:text-blue-900 transition flex items-center justify-between group" data-preset="10">
+                  <span class="truncate">✨ Tam giác cân ABC có phân giác AD (ký hiệu giả thiết 2D)</span>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Nhật ký xử lý AI & Lỗi (Console) -->
+            <div class="border border-slate-200/90 rounded-xl bg-white overflow-hidden">
+              <div class="px-3 py-1.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                  <i class="fa-solid fa-terminal text-emerald-600"></i>
+                  Nhật ký xử lý AI &amp; Lỗi (Console)
+                </span>
+                <button id="clearLogBtn" class="text-[10px] font-medium px-2 py-0.5 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition">Xóa log</button>
+              </div>
+              <div id="consoleLog" class="p-2.5 text-[11px] font-mono leading-relaxed space-y-1 max-h-44 overflow-y-auto bg-white text-slate-700">
+                <div class="text-slate-500">[Hệ thống]: Khởi tạo xong. Sẵn sàng phân tích đề toán...</div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -4437,6 +4461,21 @@
         document.getElementById("consoleLog").innerHTML = "";
       });
 
+      // Menu thả cho Mẫu đề nhanh & Nhật ký hệ thống
+      const btnToggleLowerMenu = document.getElementById("btnToggleLowerMenu");
+      const lowerMenuContent = document.getElementById("lowerMenuContent");
+      const lowerMenuChevron = document.getElementById("lowerMenuChevron");
+      if (btnToggleLowerMenu && lowerMenuContent) {
+        btnToggleLowerMenu.addEventListener("click", () => {
+          const willOpen = lowerMenuContent.classList.contains("hidden");
+          lowerMenuContent.classList.toggle("hidden", !willOpen);
+          btnToggleLowerMenu.setAttribute("aria-expanded", String(willOpen));
+          if (lowerMenuChevron) {
+            lowerMenuChevron.classList.toggle("rotate-180", willOpen);
+          }
+        });
+      }
+
       setupSidebarResizer();
     }
 
@@ -4603,7 +4642,7 @@
       applySidebarDimensions();
     }
 
-    let isGeoInfoHidden = false;
+    let isGeoInfoHidden = true; // Mặc định luôn ẩn bảng thông tin & tọa độ để khung hình thoáng hoàn toàn
     function updateGeoInfoCardVisibility() {
       const card = document.getElementById("geoInfoCard");
       const showBtn = document.getElementById("btnShowGeoInfo");
