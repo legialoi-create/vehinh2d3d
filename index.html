@@ -199,10 +199,10 @@
 
     <!-- LEFT COLUMN: INPUT & CONTROL PANEL -->
     <div id="leftControlPanel" class="w-full lg:w-[428px] bg-slate-50/90 border-b lg:border-b-0 lg:border-r border-slate-200/90 flex flex-col shrink-0 lg:h-full overflow-y-auto z-10">
-      <div class="p-4 space-y-3.5 min-w-0">
+      <div class="p-2.5 space-y-2 min-w-0">
 
         <!-- 1. TỰ ĐỘNG DÒ & CẬP NHẬT PHIÊN BẢN GEMINI MIỄN PHÍ (Gọn 5 dòng) -->
-        <div class="bg-white px-3 py-2.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-1.5">
+        <div class="bg-white px-2.5 py-2 rounded-xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-1">
           <!-- Dòng 1: Tiêu đề + Nhãn Miễn phí + Nút Dò bản mới -->
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
@@ -263,11 +263,11 @@
         </div>
 
         <!-- 2. MATH PROBLEM TEXTAREA -->
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-2.5">
+        <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-1.5">
           <div class="flex items-center justify-between">
-            <label for="promptInput" class="text-xs font-bold text-slate-800 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-blue-50 border border-blue-200/80 flex items-center justify-center text-blue-600">
-                <i class="fa-solid fa-pen-nib text-[11px]"></i>
+            <label for="promptInput" class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-blue-50 border border-blue-200/80 flex items-center justify-center text-blue-600">
+                <i class="fa-solid fa-pen-nib text-[10px]"></i>
               </span>
               Đề bài toán hình học
             </label>
@@ -277,21 +277,21 @@
           </div>
           <textarea
             id="promptInput"
-            rows="5"
+            rows="4"
             placeholder="Nhập đề toán, nhấn Ctrl+V dán ảnh, hoặc tải lên Ảnh / Word / PDF ở bên dưới để AI đọc đề và vẽ hình..."
-            class="w-full bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition resize-y leading-relaxed"
+            class="w-full bg-slate-50/70 focus:bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition resize-y leading-relaxed"
           ></textarea>
           <!-- Xem trước tệp đề bài đã tải lên hoặc dán (Ảnh, Word, PDF) -->
-          <div id="pastedImagePreviewBox" class="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-2 flex items-center gap-2.5">
+          <div id="pastedImagePreviewBox" class="hidden rounded-lg border border-sky-200 bg-sky-50/70 p-1.5 flex items-center gap-2">
             <img
               id="pastedImageThumb"
               src=""
               alt="Ảnh đề toán đã tải lên"
-              class="w-14 h-14 object-cover rounded-lg border border-sky-200 bg-white shrink-0 hidden"
+              class="w-12 h-12 object-cover rounded-md border border-sky-200 bg-white shrink-0 hidden"
             />
             <div
               id="uploadedFileIconBox"
-              class="w-11 h-11 rounded-lg border border-sky-200 bg-white shrink-0 hidden flex items-center justify-center text-lg shadow-sm"
+              class="w-10 h-10 rounded-md border border-sky-200 bg-white shrink-0 hidden flex items-center justify-center text-base shadow-sm"
             >
               <i id="uploadedFileIcon" class="fa-solid fa-file text-sky-600"></i>
             </div>
@@ -305,21 +305,21 @@
             <button
               type="button"
               id="removePastedImageBtn"
-              class="shrink-0 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-[10px] font-medium text-slate-600 hover:text-rose-700 transition"
+              class="shrink-0 px-2 py-1 rounded-md bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-[10px] font-medium text-slate-600 hover:text-rose-700 transition"
               title="Gỡ tệp đã tải lên"
             >
               <i class="fa-solid fa-xmark mr-1"></i>Xóa tệp
             </button>
           </div>
           <!-- Nút tải lên đề bài để vẽ hình: Ảnh, File Word (.docx), File PDF (.pdf) -->
-          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+          <div class="grid grid-cols-3 gap-1">
             <input id="uploadImageInput" type="file" accept="image/*" class="hidden" />
             <input id="uploadWordInput" type="file" accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" class="hidden" />
             <input id="uploadPdfInput" type="file" accept=".pdf,application/pdf" class="hidden" />
             <button
               type="button"
               id="btnUploadImage"
-              class="py-2 px-2 rounded-xl bg-sky-50/80 hover:bg-sky-100 border border-sky-200/80 hover:border-sky-300 text-sky-700 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
+              class="py-1.5 px-1.5 rounded-lg bg-sky-50/80 hover:bg-sky-100 border border-sky-200/80 hover:border-sky-300 text-sky-700 text-[11px] font-semibold transition flex items-center justify-center gap-1"
               title="Tải ảnh đề bài / hình vẽ từ máy lên để AI vẽ hình (hoặc Ctrl+V)"
             >
               <i class="fa-solid fa-image text-sky-600"></i>
@@ -328,7 +328,7 @@
             <button
               type="button"
               id="btnUploadWord"
-              class="py-2 px-2 rounded-xl bg-blue-50/80 hover:bg-blue-100 border border-blue-200/80 hover:border-blue-300 text-blue-700 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
+              class="py-1.5 px-1.5 rounded-lg bg-blue-50/80 hover:bg-blue-100 border border-blue-200/80 hover:border-blue-300 text-blue-700 text-[11px] font-semibold transition flex items-center justify-center gap-1"
               title="Tải file Word (.docx) chứa đề toán lên để AI đọc và vẽ hình"
             >
               <i class="fa-solid fa-file-word text-blue-600"></i>
@@ -337,7 +337,7 @@
             <button
               type="button"
               id="btnUploadPDF"
-              class="py-2 px-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 border border-rose-200/80 hover:border-rose-300 text-rose-700 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
+              class="py-1.5 px-1.5 rounded-lg bg-rose-50/80 hover:bg-rose-100 border border-rose-200/80 hover:border-rose-300 text-rose-700 text-[11px] font-semibold transition flex items-center justify-center gap-1"
               title="Tải file PDF (.pdf) chứa đề toán lên để AI đọc và vẽ hình"
             >
               <i class="fa-solid fa-file-pdf text-rose-600"></i>
@@ -349,7 +349,7 @@
         <!-- 3. GENERATE BUTTON -->
         <button
           id="generateBtn"
-          class="w-full py-2.5 px-3.5 rounded-xl font-bold text-[13px] tracking-wide bg-gradient-to-r from-sky-500 via-blue-600 to-teal-500 hover:from-sky-400 hover:via-blue-500 hover:to-teal-400 active:scale-[0.99] text-white shadow-md shadow-sky-500/25 hover:shadow-lg hover:shadow-blue-500/30 ring-1 ring-inset ring-white/20 flex items-center justify-center gap-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          class="w-full py-2 px-3 rounded-xl font-bold text-[13px] tracking-wide bg-gradient-to-r from-sky-500 via-blue-600 to-teal-500 hover:from-sky-400 hover:via-blue-500 hover:to-teal-400 active:scale-[0.99] text-white shadow-md shadow-sky-500/25 hover:shadow-lg hover:shadow-blue-500/30 ring-1 ring-inset ring-white/20 flex items-center justify-center gap-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <i class="fa-solid fa-play text-[11px]" id="generateIcon"></i>
           <span id="generateBtnText">Tạo Hình Đồ Họa</span>
