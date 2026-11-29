@@ -140,25 +140,60 @@
 <body class="h-full flex flex-col font-sans overflow-hidden bg-slate-50 text-slate-800 antialiased">
 
   <!-- ==================== HEADER BAR ==================== -->
-  <header class="min-h-[60px] bg-white border-b border-slate-200/90 px-4 py-2.5 flex items-center justify-between shrink-0 z-20 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-    <div class="flex items-center space-x-3">
+  <header class="min-h-[60px] bg-white border-b border-slate-200/90 px-4 py-2 flex flex-wrap items-center justify-between gap-2.5 shrink-0 z-20 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+    <div class="flex items-center space-x-3 shrink-0">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-blue-500 to-sky-400 flex items-center justify-center shadow-md shadow-blue-500/20 ring-1 ring-blue-600/10">
         <i class="fa-solid fa-shapes text-white text-base"></i>
       </div>
       <div>
         <h1 class="font-extrabold text-[15px] tracking-tight text-slate-900 flex items-center gap-2">
           Vẽ Hình Học Toán Học AI 3D
-          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80">
+          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 hidden xl:inline-block">
             Gemini & Three.js
           </span>
         </h1>
-        <p class="text-[11px] text-slate-500 hidden sm:block">Dựng mô hình toán 2D/3D trực quan tự động từ lời văn đề bài</p>
+        <p class="text-[11px] text-slate-500 hidden 2xl:block">Dựng mô hình toán 2D/3D trực quan tự động từ lời văn đề bài</p>
       </div>
     </div>
 
-    <!-- Status indicator -->
-    <div class="flex items-center space-x-3 text-xs">
-      <div id="statusBadge" class="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-700 font-medium shadow-[0_1px_2px_rgba(16,185,129,0.06)]">
+    <!-- Controls toolbar + Status indicator (cùng hàng, thanh công cụ nằm bên trái trạng thái) -->
+    <div class="flex flex-wrap items-center justify-end gap-2.5 text-xs">
+      <!-- Controls toolbar -->
+      <div class="bg-slate-50/90 border border-slate-200/90 p-1 rounded-xl flex flex-wrap items-center gap-0.5">
+        <button id="btnResetCam" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Đặt lại Camera">
+          <i class="fa-solid fa-arrows-to-dot text-slate-500 mr-1"></i>Reset
+        </button>
+        <button id="btnToggle2D3D" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Khóa/Mở Xoay 3D">
+          <i class="fa-solid fa-cube text-indigo-600 mr-1"></i>3D/2D
+        </button>
+        <button id="btnToggleLabels" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl text-blue-700 font-semibold text-xs transition" title="Ẩn/Hiện Tên đỉnh">
+          <i class="fa-solid fa-tag mr-1"></i>Nhãn
+        </button>
+        <button id="btnToggleGrid" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition" title="Ẩn/Hiện Lưới (mặc định ẩn)">
+          <i class="fa-solid fa-border-all mr-1"></i>Lưới
+        </button>
+        <button id="btnToggleFaces" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 rounded-xl text-amber-700 font-semibold text-xs transition" title="Ẩn/Hiện Tô mặt">
+          <i class="fa-solid fa-layer-group mr-1"></i>Mặt
+        </button>
+        <button id="btnToggleCanvasBg" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-slate-700 font-semibold text-xs transition" title="Chuyển đổi nền Trắng (tương phản cao) / nền Tối">
+          <i id="canvasBgIcon" class="fa-solid fa-moon text-indigo-600 mr-1"></i><span id="canvasBgLabel">Nền tối</span>
+        </button>
+
+        <div class="w-px h-4 bg-slate-200 mx-1"></div>
+
+        <button id="btnAutoRotate" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Tự động xoay">
+          <i class="fa-solid fa-rotate mr-1"></i>Xoay
+        </button>
+        <button id="btnExportPNG" class="px-2.5 py-1.5 hover:bg-blue-50 rounded-xl text-slate-700 hover:text-blue-700 font-medium text-xs transition" title="Tải ảnh PNG">
+          <i class="fa-solid fa-download mr-1"></i>Ảnh
+        </button>
+        <button id="btnViewJSON" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Xem JSON Tọa độ">
+          <i class="fa-solid fa-code mr-1"></i>JSON
+        </button>
+      </div>
+
+      <!-- Status indicator -->
+      <div id="statusBadge" class="shrink-0 whitespace-nowrap flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-700 font-medium shadow-[0_1px_2px_rgba(16,185,129,0.06)]">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
         <span id="statusText">Sẵn sàng nhận đề bài</span>
       </div>
@@ -169,8 +204,8 @@
   <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
 
     <!-- LEFT COLUMN: INPUT & CONTROL PANEL -->
-    <div class="w-full lg:w-[428px] bg-slate-50/90 border-r border-slate-200/90 flex flex-col shrink-0 h-full overflow-y-auto z-10">
-      <div class="p-4 space-y-3.5">
+    <div id="leftControlPanel" class="w-full lg:w-[428px] bg-slate-50/90 border-b lg:border-b-0 lg:border-r border-slate-200/90 flex flex-col shrink-0 lg:h-full overflow-y-auto z-10">
+      <div class="p-4 space-y-3.5 min-w-0">
 
         <!-- 1. TỰ ĐỘNG DÒ & CẬP NHẬT PHIÊN BẢN GEMINI MIỄN PHÍ -->
         <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-2.5">
@@ -401,51 +436,33 @@
       </div>
     </div>
 
+    <!-- DRAGGABLE RESIZER HANDLE (Kéo để thu nhỏ / mở rộng bảng điều khiển) -->
+    <div
+      id="sidebarResizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Kéo để thay đổi độ rộng bảng điều khiển"
+      title="Kéo sang trái/phải để thu nhỏ hoặc mở rộng bảng nhập (nhấp đúp để đặt lại)"
+      class="relative z-20 shrink-0 h-2.5 w-full lg:h-full lg:w-2.5 bg-slate-100 hover:bg-blue-50 active:bg-blue-100 border-b lg:border-b-0 lg:border-r border-slate-200/90 cursor-row-resize lg:cursor-col-resize flex items-center justify-center group select-none touch-none transition-colors"
+    >
+      <div class="w-10 h-1 lg:w-1 lg:h-12 rounded-full bg-slate-300 group-hover:bg-blue-500 transition-colors pointer-events-none"></div>
+      <button
+        type="button"
+        id="btnToggleSidebar"
+        title="Thu gọn / Mở lại bảng điều khiển để xem hình rộng hơn"
+        class="absolute right-3 top-1/2 -translate-y-1/2 lg:right-auto lg:left-0 lg:top-16 lg:translate-y-0 w-7 h-5 lg:w-5 lg:h-9 rounded-full lg:rounded-l-none lg:rounded-r-lg bg-white hover:bg-blue-50 border border-slate-300 hover:border-blue-400 text-slate-500 hover:text-blue-700 shadow-sm flex items-center justify-center transition"
+      >
+        <i id="toggleSidebarIcon" class="fa-solid fa-chevron-left text-[9px] rotate-90 lg:rotate-0 transition-transform"></i>
+      </button>
+    </div>
+
     <!-- RIGHT COLUMN: THREE.JS CANVAS & GRAPHICS DISPLAY -->
-    <div class="flex-1 bg-white relative flex flex-col h-full min-h-[400px]">
+    <div class="flex-1 min-w-0 bg-white relative flex flex-col h-full min-h-[300px]">
 
-      <!-- Floating Toolbar on Canvas -->
-      <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-
-        <!-- Dimension Indicator -->
-        <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 px-3 py-1.5 rounded-2xl shadow-md shadow-slate-900/5 flex items-center space-x-2">
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80" id="dimBadge">3D View</span>
-          <span class="text-xs font-medium text-slate-600 max-w-[260px] truncate" id="titleBadge">Chưa có hình</span>
-        </div>
-
-        <!-- Controls toolbar -->
-        <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 rounded-2xl shadow-md shadow-slate-900/5 flex flex-wrap items-center gap-0.5">
-          <button id="btnResetCam" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Đặt lại Camera">
-            <i class="fa-solid fa-arrows-to-dot text-slate-500 mr-1"></i>Reset
-          </button>
-          <button id="btnToggle2D3D" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Khóa/Mở Xoay 3D">
-            <i class="fa-solid fa-cube text-indigo-600 mr-1"></i>3D/2D
-          </button>
-          <button id="btnToggleLabels" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl text-blue-700 font-semibold text-xs transition" title="Ẩn/Hiện Tên đỉnh">
-            <i class="fa-solid fa-tag mr-1"></i>Nhãn
-          </button>
-          <button id="btnToggleGrid" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-600 font-medium text-xs transition" title="Ẩn/Hiện Lưới (mặc định ẩn)">
-            <i class="fa-solid fa-border-all mr-1"></i>Lưới
-          </button>
-          <button id="btnToggleFaces" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 rounded-xl text-amber-700 font-semibold text-xs transition" title="Ẩn/Hiện Tô mặt">
-            <i class="fa-solid fa-layer-group mr-1"></i>Mặt
-          </button>
-          <button id="btnToggleCanvasBg" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-slate-700 font-semibold text-xs transition" title="Chuyển đổi nền Trắng (tương phản cao) / nền Tối">
-            <i id="canvasBgIcon" class="fa-solid fa-moon text-indigo-600 mr-1"></i><span id="canvasBgLabel">Nền tối</span>
-          </button>
-
-          <div class="w-px h-4 bg-slate-200 mx-1"></div>
-
-          <button id="btnAutoRotate" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Tự động xoay">
-            <i class="fa-solid fa-rotate mr-1"></i>Xoay
-          </button>
-          <button id="btnExportPNG" class="px-2.5 py-1.5 hover:bg-blue-50 rounded-xl text-slate-700 hover:text-blue-700 font-medium text-xs transition" title="Tải ảnh PNG">
-            <i class="fa-solid fa-download mr-1"></i>Ảnh
-          </button>
-          <button id="btnViewJSON" class="px-2.5 py-1.5 hover:bg-slate-100 rounded-xl text-slate-700 hover:text-slate-900 font-medium text-xs transition" title="Xem JSON Tọa độ">
-            <i class="fa-solid fa-code mr-1"></i>JSON
-          </button>
-        </div>
+      <!-- Dimension Indicator (ẩn theo yêu cầu, giữ DOM để tương thích JS) -->
+      <div class="hidden">
+        <span id="dimBadge">3D View</span>
+        <span id="titleBadge">Chưa có hình</span>
       </div>
 
       <!-- Main Canvas Container -->
@@ -1178,8 +1195,14 @@
       axesHelper.visible = showGrid;
       scene.add(axesHelper);
 
-      // 8. Bắt sự kiện thay đổi kích thước cửa sổ
+      // 8. Bắt sự kiện thay đổi kích thước cửa sổ & thay đổi kích thước vùng vẽ khi kéo bảng điều khiển
       window.addEventListener("resize", onWindowResize);
+      if (typeof ResizeObserver !== "undefined" && container) {
+        const canvasResizeObserver = new ResizeObserver(() => {
+          onWindowResize();
+        });
+        canvasResizeObserver.observe(container);
+      }
 
       // 9. Vòng lặp Render Animation Loop
       animate();
@@ -1666,9 +1689,10 @@
 
     // Xử lý responsive kích thước canvas
     function onWindowResize() {
-      if (!container) return;
+      if (!container || !camera || !renderer || !labelRenderer) return;
       const width = container.clientWidth;
       const height = container.clientHeight;
+      if (width <= 0 || height <= 0) return;
 
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
@@ -4422,6 +4446,171 @@
       document.getElementById("clearLogBtn").addEventListener("click", () => {
         document.getElementById("consoleLog").innerHTML = "";
       });
+
+      setupSidebarResizer();
+    }
+
+    // Kéo thay đổi kích thước / thu gọn bảng điều khiển bên trái để màn hình quan sát hình rộng hơn
+    function setupSidebarResizer() {
+      const panel = document.getElementById("leftControlPanel");
+      const resizer = document.getElementById("sidebarResizer");
+      const toggleBtn = document.getElementById("btnToggleSidebar");
+      const toggleIcon = document.getElementById("toggleSidebarIcon");
+      if (!panel || !resizer) return;
+
+      const STORAGE_WIDTH_KEY = "geometry_sidebar_width_px";
+      const STORAGE_COLLAPSED_KEY = "geometry_sidebar_collapsed";
+      const DEFAULT_WIDTH = 428;
+      const MIN_WIDTH = 220;
+      const COLLAPSE_THRESHOLD = 140;
+      const MAX_WIDTH_RATIO = 0.62;
+      const MIN_MOBILE_HEIGHT = 120;
+
+      const isDesktopLayout = () => window.innerWidth >= 1024;
+
+      let savedWidth = DEFAULT_WIDTH;
+      let isCollapsed = false;
+      try {
+        const storedW = Number(localStorage.getItem(STORAGE_WIDTH_KEY));
+        if (Number.isFinite(storedW) && storedW >= MIN_WIDTH && storedW <= 700) {
+          savedWidth = storedW;
+        }
+        isCollapsed = localStorage.getItem(STORAGE_COLLAPSED_KEY) === "1";
+      } catch (_) {}
+
+      let savedMobileHeight = null;
+
+      function updateToggleIcon() {
+        if (!toggleIcon || !toggleBtn) return;
+        if (isCollapsed) {
+          toggleIcon.className = "fa-solid fa-chevron-right text-[9px] rotate-90 lg:rotate-0 transition-transform";
+          toggleBtn.title = "Mở lại bảng điều khiển";
+        } else {
+          toggleIcon.className = "fa-solid fa-chevron-left text-[9px] rotate-90 lg:rotate-0 transition-transform";
+          toggleBtn.title = "Thu gọn bảng điều khiển để xem hình rộng hơn";
+        }
+      }
+
+      function applySidebarDimensions() {
+        if (isDesktopLayout()) {
+          panel.style.height = "";
+          if (isCollapsed) {
+            panel.style.width = "0px";
+            panel.style.overflow = "hidden";
+            panel.style.borderRightWidth = "0px";
+          } else {
+            const maxW = Math.max(MIN_WIDTH + 60, Math.floor(window.innerWidth * MAX_WIDTH_RATIO));
+            const clampedW = Math.min(maxW, Math.max(MIN_WIDTH, savedWidth));
+            panel.style.width = `${clampedW}px`;
+            panel.style.overflow = "";
+            panel.style.borderRightWidth = "";
+          }
+        } else {
+          panel.style.width = "";
+          panel.style.borderRightWidth = "";
+          if (isCollapsed) {
+            panel.style.height = "0px";
+            panel.style.overflow = "hidden";
+            panel.style.borderBottomWidth = "0px";
+          } else {
+            panel.style.height = savedMobileHeight ? `${savedMobileHeight}px` : "";
+            panel.style.overflow = "";
+            panel.style.borderBottomWidth = "";
+          }
+        }
+        updateToggleIcon();
+        requestAnimationFrame(onWindowResize);
+      }
+
+      function persistState() {
+        try {
+          localStorage.setItem(STORAGE_WIDTH_KEY, String(Math.round(savedWidth)));
+          localStorage.setItem(STORAGE_COLLAPSED_KEY, isCollapsed ? "1" : "0");
+        } catch (_) {}
+      }
+
+      let isDragging = false;
+
+      resizer.addEventListener("pointerdown", (e) => {
+        if (toggleBtn && (e.target === toggleBtn || toggleBtn.contains(e.target))) {
+          return;
+        }
+        e.preventDefault();
+        isDragging = true;
+        resizer.setPointerCapture(e.pointerId);
+        document.body.style.userSelect = "none";
+        document.body.style.cursor = isDesktopLayout() ? "col-resize" : "row-resize";
+        resizer.classList.add("bg-blue-100");
+      });
+
+      resizer.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        if (isDesktopLayout()) {
+          const maxW = Math.max(MIN_WIDTH + 60, Math.floor(window.innerWidth * MAX_WIDTH_RATIO));
+          const nextW = e.clientX;
+          if (nextW < COLLAPSE_THRESHOLD) {
+            isCollapsed = true;
+          } else {
+            isCollapsed = false;
+            savedWidth = Math.min(maxW, Math.max(MIN_WIDTH, nextW));
+          }
+        } else {
+          const header = document.querySelector("header");
+          const topOffset = header ? header.getBoundingClientRect().bottom : 0;
+          const nextH = e.clientY - topOffset;
+          const maxH = Math.max(MIN_MOBILE_HEIGHT + 80, Math.floor(window.innerHeight * 0.65));
+          if (nextH < 75) {
+            isCollapsed = true;
+          } else {
+            isCollapsed = false;
+            savedMobileHeight = Math.min(maxH, Math.max(MIN_MOBILE_HEIGHT, nextH));
+          }
+        }
+        applySidebarDimensions();
+      });
+
+      const stopDragging = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (e && resizer.hasPointerCapture && resizer.hasPointerCapture(e.pointerId)) {
+          resizer.releasePointerCapture(e.pointerId);
+        }
+        document.body.style.userSelect = "";
+        document.body.style.cursor = "";
+        resizer.classList.remove("bg-blue-100");
+        persistState();
+      };
+
+      resizer.addEventListener("pointerup", stopDragging);
+      resizer.addEventListener("pointercancel", stopDragging);
+
+      // Nhấp đúp vào thanh kéo để chuyển nhanh giữa gọn (280px) và mặc định (428px)
+      resizer.addEventListener("dblclick", (e) => {
+        if (toggleBtn && (e.target === toggleBtn || toggleBtn.contains(e.target))) return;
+        isCollapsed = false;
+        if (isDesktopLayout()) {
+          savedWidth = Math.abs(savedWidth - DEFAULT_WIDTH) < 20 ? 280 : DEFAULT_WIDTH;
+        } else {
+          savedMobileHeight = savedMobileHeight ? null : 240;
+        }
+        applySidebarDimensions();
+        persistState();
+      });
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          isCollapsed = !isCollapsed;
+          applySidebarDimensions();
+          persistState();
+        });
+      }
+
+      window.addEventListener("resize", () => {
+        applySidebarDimensions();
+      });
+
+      applySidebarDimensions();
     }
 
     let isGeoInfoHidden = false;
@@ -4592,12 +4781,101 @@
         });
       }
 
+      // Tự động cắt gọn phần nền thừa xung quanh hình vẽ & nhãn (chừa lề mỏng ~12px để dán vào Word không cần cắt lại)
+      const croppedCanvas = cropCanvasToContent(outCanvas, dpr, 12);
+
       return {
-        canvas: outCanvas,
-        dataUrl: outCanvas.toDataURL("image/png"),
-        width: w,
-        height: h
+        canvas: croppedCanvas,
+        dataUrl: croppedCanvas.toDataURL("image/png"),
+        width: croppedCanvas.width,
+        height: croppedCanvas.height
       };
+    }
+
+    // Cắt sát vùng có hình vẽ + chữ nhãn, chỉ giữ viền trống rất nhỏ bên ngoài
+    function cropCanvasToContent(sourceCanvas, dpr = 1, paddingCssPx = 12) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      if (w <= 2 || h <= 2) return sourceCanvas;
+
+      const srcCtx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+      if (!srcCtx) return sourceCanvas;
+
+      let imgData;
+      try {
+        imgData = srcCtx.getImageData(0, 0, w, h);
+      } catch (_) {
+        return sourceCanvas;
+      }
+
+      const data = imgData.data;
+      // Xác định chuẩn màu nền từ giao diện hiện tại (kiểm tra 4 góc để đồng bộ color-profile WebGL)
+      const expR = isLightCanvas ? 255 : 15;
+      const expG = isLightCanvas ? 255 : 23;
+      const expB = isLightCanvas ? 255 : 42;
+      let bgR = expR;
+      let bgG = expG;
+      let bgB = expB;
+      const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
+      for (const idx of corners) {
+        if (
+          Math.abs(data[idx] - expR) <= 8 &&
+          Math.abs(data[idx + 1] - expG) <= 8 &&
+          Math.abs(data[idx + 2] - expB) <= 8
+        ) {
+          bgR = data[idx];
+          bgG = data[idx + 1];
+          bgB = data[idx + 2];
+          break;
+        }
+      }
+      const tolerance = 6;
+
+      let minX = w;
+      let minY = h;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < h; y++) {
+        const rowOffset = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          const i = rowOffset + x * 4;
+          const a = data[i + 3];
+          if (a === 0) continue;
+          if (
+            Math.abs(data[i] - bgR) > tolerance ||
+            Math.abs(data[i + 1] - bgG) > tolerance ||
+            Math.abs(data[i + 2] - bgB) > tolerance
+          ) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      // Nếu không tìm thấy nội dung vẽ nào, giữ nguyên ảnh gốc
+      if (maxX < minX || maxY < minY) {
+        return sourceCanvas;
+      }
+
+      const pad = Math.max(4, Math.round(paddingCssPx * Math.max(1, dpr)));
+      const sx = Math.max(0, minX - pad);
+      const sy = Math.max(0, minY - pad);
+      const ex = Math.min(w, maxX + 1 + pad);
+      const ey = Math.min(h, maxY + 1 + pad);
+      const cropW = Math.max(1, ex - sx);
+      const cropH = Math.max(1, ey - sy);
+
+      const cropped = document.createElement("canvas");
+      cropped.width = cropW;
+      cropped.height = cropH;
+      const cropCtx = cropped.getContext("2d");
+      cropCtx.fillStyle = isLightCanvas ? "#ffffff" : "#0f172a";
+      cropCtx.fillRect(0, 0, cropW, cropH);
+      cropCtx.drawImage(sourceCanvas, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+      return cropped;
     }
 
     function dataUrlToUint8Array(dataUrl) {
