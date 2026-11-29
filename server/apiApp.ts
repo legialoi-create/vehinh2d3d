@@ -371,8 +371,16 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
       autoUpdate = true,
       knownFreeModels,
       fastMode = false,
+      feedback,
+      currentGeometry,
+      feedbackHistory,
     } = body;
     const trimmedPrompt = typeof prompt === "string" ? prompt.trim() : "";
+    const trimmedFeedback = typeof feedback === "string" ? feedback.trim() : "";
+    const hasCurrentGeometry =
+      Boolean(currentGeometry) &&
+      typeof currentGeometry === "object" &&
+      Array.isArray((currentGeometry as any).vertices);
 
     const inlineParts: Array<{ inlineData: { mimeType: string; data: string } }> = [];
     let extractedAttachmentText = "";
@@ -439,7 +447,7 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
       }
     }
 
-    if (!trimmedPrompt && inlineParts.length === 0 && !extractedAttachmentText) {
+    if (!trimmedPrompt && !trimmedFeedback && inlineParts.length === 0 && !extractedAttachmentText) {
       sendJson(res, 400, { error: "Vui lòng nhập đề bài, dán ảnh (Ctrl+V) hoặc tải lên tệp Ảnh / Word / PDF." });
       return;
     }
@@ -529,6 +537,54 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
     let refreshedOnce = false;
 
     const combinedInstructionText = (() => {
+      // Chế độ góp ý chỉnh sửa trực tiếp hình vẽ hiện tại
+      if (trimmedFeedback) {
+        const blocks: string[] = [];
+        blocks.push(
+          "CHẾ ĐỘ CHỈNH SỬA HÌNH VẼ THEO GÓP Ý NGƯỜI DÙNG:\n" +
+          "Người dùng nhận thấy hình vẽ hiện tại có điểm chưa chính xác hoặc cần bổ sung/chỉnh sửa. " +
+          "Hãy cập nhật lại JSON hình học hiện tại để đáp ứng ĐẦY ĐỦ và CHÍNH XÁC yêu cầu chỉnh sửa dưới đây, giữ nguyên các phần đã đúng của hình hiện tại trừ khi yêu cầu sửa đổi ảnh hưởng tới chúng."
+        );
+        if (extractedAttachmentText) {
+          blocks.push(`Nội dung đề bài từ ${attachmentSummaryLabel || "tệp đính kèm"}:\n${extractedAttachmentText.slice(0, 8000)}`);
+        }
+        if (trimmedPrompt) {
+          blocks.push(`Đề bài gốc:\n${trimmedPrompt}`);
+        }
+        if (hasCurrentGeometry) {
+          const cg = currentGeometry as Record<string, any>;
+          const compactCurrent = {
+            dimension: cg.dimension,
+            title: cg.title,
+            description: cg.description,
+            vertices: Array.isArray(cg.vertices) ? cg.vertices : [],
+            edges: Array.isArray(cg.edges) ? cg.edges : [],
+            angles: Array.isArray(cg.angles) ? cg.angles : [],
+            faces: Array.isArray(cg.faces) ? cg.faces : [],
+            circles: Array.isArray(cg.circles) ? cg.circles : [],
+            solids: Array.isArray(cg.solids) ? cg.solids : [],
+            constraints: Array.isArray(cg.constraints) ? cg.constraints : [],
+          };
+          blocks.push(`Dữ liệu JSON hình vẽ hiện tại (cần sửa từ bản này):\n${JSON.stringify(compactCurrent)}`);
+        }
+        if (Array.isArray(feedbackHistory) && feedbackHistory.length > 0) {
+          const recentHistory = feedbackHistory
+            .slice(-6)
+            .filter((item: any) => item && typeof item.text === "string" && item.text.trim())
+            .map((item: any) => `${item.role === "assistant" ? "AI" : "Người dùng"}: ${item.text.trim()}`);
+          if (recentHistory.length > 0) {
+            blocks.push(`Lịch sử trao đổi chỉnh sửa trước đó:\n${recentHistory.join("\n")}`);
+          }
+        }
+        blocks.push(`YÊU CẦU SỬA ĐỔI MỚI NHẤT CỦA NGƯỜI DÙNG:\n${trimmedFeedback}`);
+        blocks.push(
+          "Yêu cầu đầu ra: Trả về DUY NHẤT một chuỗi JSON hợp lệ đầy đủ theo đúng cấu trúc bắt buộc (vertices, edges, angles, faces, circles, solids, constraints). " +
+          "Thêm trường tùy chọn \"revisionNote\" (1-2 câu tiếng Việt ngắn gọn xác nhận chính xác những gì đã sửa trên hình). " +
+          "Nếu có thêm/sửa trung điểm, chân đường cao, giao điểm, phân giác hoặc độ dài/góc, hãy tính lại tọa độ và khai báo đầy đủ trong constraints."
+        );
+        return blocks.join("\n\n");
+      }
+
       const blocks: string[] = [];
       if (extractedAttachmentText) {
         blocks.push(`Nội dung trích xuất từ ${attachmentSummaryLabel || "tệp Word"}:\n${extractedAttachmentText.slice(0, 12000)}`);
@@ -677,7 +733,7 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
           : cleanJson;
       const parsedGeo = JSON.parse(jsonSlice);
       if (parsedGeo && typeof parsedGeo === "object" && Array.isArray(parsedGeo.vertices)) {
-        const solverContext = [trimmedPrompt, extractedAttachmentText]
+        const solverContext = [trimmedPrompt, extractedAttachmentText, trimmedFeedback]
           .filter(Boolean)
           .join("\n");
         solveGeometryConstraints(parsedGeo, solverContext);

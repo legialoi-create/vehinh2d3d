@@ -488,6 +488,65 @@
           <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded font-mono font-medium">Ctrl+Enter</span>
         </button>
 
+        <!-- 3.5. Ô CHAT GÓP Ý SỬA ĐỔI KHI AI VẼ HÌNH SAI -->
+        <div id="feedbackChatCard" class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5 min-w-0">
+              <span class="w-5 h-5 shrink-0 rounded-md bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600">
+                <i class="fa-solid fa-comments text-[10px]"></i>
+              </span>
+              <span class="truncate">Chat góp ý sửa hình AI</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                id="btnUndoFeedback"
+                disabled
+                class="hidden px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-700 text-[10px] font-bold transition items-center gap-1 disabled:opacity-40"
+                title="Quay lại hình vẽ trước lần sửa gần nhất"
+              >
+                <i class="fa-solid fa-rotate-left text-[9px]"></i>
+                <span>Hoàn tác</span>
+              </button>
+              <button
+                type="button"
+                id="btnClearFeedbackChat"
+                class="px-1.5 py-0.5 rounded-md text-[10px] font-medium text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                title="Xóa lịch sử chat góp ý"
+              >
+                <i class="fa-solid fa-trash-can text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="feedbackChatMessages"
+            class="hidden max-h-36 overflow-y-auto space-y-1.5 bg-slate-50/80 border border-slate-200/70 rounded-xl p-2 text-xs leading-snug"
+          >
+            <div class="text-[11px] text-slate-500 italic">
+              Hình AI vẽ chưa đúng ý? Gõ góp ý sửa trực tiếp bên dưới (vd: đổi SA thành nét đứt, thêm trung điểm M của BC, sửa góc vuông tại B...).
+            </div>
+          </div>
+
+          <div class="flex items-end gap-1.5">
+            <textarea
+              id="feedbackInput"
+              rows="2"
+              placeholder="Góp ý sửa hình (Enter để gửi, Shift+Enter xuống dòng)..."
+              class="flex-1 bg-slate-50/70 border border-slate-200/90 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 resize-none leading-snug transition"
+            ></textarea>
+            <button
+              type="button"
+              id="btnSendFeedback"
+              class="shrink-0 h-[50px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-xs shadow-sm shadow-emerald-600/20 flex flex-col items-center justify-center gap-0.5 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Gửi góp ý để AI sửa trực tiếp hình vẽ hiện tại"
+            >
+              <i id="feedbackSendIcon" class="fa-solid fa-paper-plane text-[11px]"></i>
+              <span class="text-[10px] leading-none">Sửa</span>
+            </button>
+          </div>
+        </div>
+
         <!-- 4. MENU THẢ: MẪU ĐỀ TOÁN NHANH & NHẬT KÝ HỆ THỐNG -->
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
           <button
@@ -4408,6 +4467,7 @@
 
         // Dựng hình Three.js từ dữ liệu JSON thu được
         if (jsonResult) {
+          resetFeedbackChatSession();
           renderGeometryFromJSON(jsonResult);
           setLoadingState(false, `Hoàn tất (${data.modelUsed || activeFreeGeminiModel || "Gemini"})`);
         }
@@ -4415,6 +4475,241 @@
       } catch (err) {
         logConsole(`LỖI TIẾN TRÌNH: ${err.message}`, "error");
         setLoadingState(false, "Gặp lỗi xử lý!");
+      }
+    }
+
+    // --- CHAT GÓP Ý CHỈNH SỬA TRỰC TIẾP KHI AI VẼ HÌNH SAI ---
+    let feedbackChatHistory = [];
+    let geometryUndoStack = [];
+    let isFeedbackBusy = false;
+
+    function updateFeedbackUndoButton() {
+      const undoBtn = document.getElementById("btnUndoFeedback");
+      if (!undoBtn) return;
+      if (geometryUndoStack.length > 0) {
+        undoBtn.classList.remove("hidden");
+        undoBtn.classList.add("inline-flex");
+        undoBtn.disabled = isFeedbackBusy;
+      } else {
+        undoBtn.classList.add("hidden");
+        undoBtn.classList.remove("inline-flex");
+        undoBtn.disabled = true;
+      }
+    }
+
+    function renderFeedbackChatMessages() {
+      const box = document.getElementById("feedbackChatMessages");
+      if (!box) return;
+      if (feedbackChatHistory.length === 0) {
+        box.innerHTML =
+          '<div class="text-[11px] text-slate-500 italic">Hình AI vẽ chưa đúng ý? Gõ góp ý sửa trực tiếp bên dưới (vd: đổi SA thành nét đứt, thêm trung điểm M của BC, sửa góc vuông tại B...).</div>';
+        return;
+      }
+
+      box.innerHTML = "";
+      feedbackChatHistory.forEach(msg => {
+        const row = document.createElement("div");
+        row.className = msg.role === "user" ? "flex justify-end" : "flex justify-start";
+
+        const bubble = document.createElement("div");
+        if (msg.role === "user") {
+          bubble.className = "max-w-[90%] rounded-xl rounded-br-sm px-2.5 py-1.5 bg-blue-600 text-white text-[11.5px] shadow-sm whitespace-pre-wrap break-words";
+        } else if (msg.isError) {
+          bubble.className = "max-w-[92%] rounded-xl rounded-bl-sm px-2.5 py-1.5 bg-rose-50 border border-rose-200 text-rose-700 text-[11.5px] whitespace-pre-wrap break-words";
+        } else {
+          bubble.className = "max-w-[92%] rounded-xl rounded-bl-sm px-2.5 py-1.5 bg-white border border-emerald-200/90 text-slate-700 text-[11.5px] shadow-sm whitespace-pre-wrap break-words";
+        }
+        bubble.textContent = msg.text;
+        row.appendChild(bubble);
+        box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function resetFeedbackChatSession() {
+      feedbackChatHistory = [];
+      geometryUndoStack = [];
+      renderFeedbackChatMessages();
+      updateFeedbackUndoButton();
+    }
+
+    function setFeedbackLoadingState(loading) {
+      isFeedbackBusy = loading;
+      const sendBtn = document.getElementById("btnSendFeedback");
+      const sendIcon = document.getElementById("feedbackSendIcon");
+      const inputEl = document.getElementById("feedbackInput");
+      if (sendBtn) sendBtn.disabled = loading;
+      if (inputEl) inputEl.disabled = loading;
+      if (sendIcon) {
+        sendIcon.className = loading
+          ? "fa-solid fa-circle-notch fa-spin text-[11px]"
+          : "fa-solid fa-paper-plane text-[11px]";
+      }
+      updateFeedbackUndoButton();
+    }
+
+    function undoLastGeometryFeedback() {
+      if (isFeedbackBusy || geometryUndoStack.length === 0) return;
+      const prevGeo = geometryUndoStack.pop();
+      if (prevGeo) {
+        renderGeometryFromJSON(prevGeo);
+        feedbackChatHistory.push({
+          role: "assistant",
+          text: "Đã hoàn tác về phiên bản hình vẽ trước đó."
+        });
+        renderFeedbackChatMessages();
+        updateFeedbackUndoButton();
+        logConsole("Đã hoàn tác về phiên bản hình vẽ trước lần sửa gần nhất.");
+      }
+    }
+
+    async function sendGeometryFeedbackToAI() {
+      if (isFeedbackBusy) return;
+      const feedbackInputEl = document.getElementById("feedbackInput");
+      const feedbackText = (feedbackInputEl?.value || "").trim();
+      if (!feedbackText) return;
+
+      if (!currentGeometryData || !Array.isArray(currentGeometryData.vertices)) {
+        feedbackChatHistory.push({
+          role: "assistant",
+          text: "Chưa có hình vẽ hiện tại để sửa. Hãy tạo hình hoặc chọn một mẫu trước.",
+          isError: true
+        });
+        renderFeedbackChatMessages();
+        return;
+      }
+
+      const promptText = (document.getElementById("promptInput")?.value || "").trim();
+      const targetModelLabel = autoUpdateGemini
+        ? (activeFreeGeminiModel || "bản miễn phí mới nhất")
+        : (selectedFreeGeminiModel || activeFreeGeminiModel || "bản miễn phí mới nhất");
+
+      // Lưu snapshot trước khi sửa để hỗ trợ nút Hoàn tác
+      const prevGeometrySnapshot = JSON.parse(JSON.stringify(currentGeometryData));
+      const historyForApi = feedbackChatHistory
+        .filter(m => !m.isError)
+        .slice(-6)
+        .map(m => ({ role: m.role, text: m.text }));
+
+      feedbackChatHistory.push({ role: "user", text: feedbackText });
+      if (feedbackInputEl) feedbackInputEl.value = "";
+      renderFeedbackChatMessages();
+
+      setFeedbackLoadingState(true);
+      setLoadingState(true, `Đang sửa hình theo góp ý (${targetModelLabel})...`);
+      logConsole(`Gửi góp ý sửa hình tới AI (${targetModelLabel}): "${feedbackText}"`);
+
+      const knownFreeModels = Array.isArray(discoveredFreeModels)
+        ? discoveredFreeModels.map((m) => m && m.id).filter(Boolean).slice(0, 6)
+        : [];
+
+      const basePayload = {
+        prompt: promptText,
+        feedback: feedbackText,
+        currentGeometry: prevGeometrySnapshot,
+        feedbackHistory: historyForApi,
+        attachment: uploadedProblemAttachment
+          ? {
+              kind: uploadedProblemAttachment.kind,
+              fileName: uploadedProblemAttachment.fileName,
+              mimeType: uploadedProblemAttachment.mimeType,
+              data: uploadedProblemAttachment.data
+            }
+          : undefined,
+        preferredModel: autoUpdateGemini ? undefined : activeFreeGeminiModel,
+        autoUpdate: autoUpdateGemini,
+        knownFreeModels
+      };
+
+      async function requestRevision(payload, clientTimeoutMs) {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timerId = controller
+          ? setTimeout(() => controller.abort(), clientTimeoutMs)
+          : null;
+        try {
+          const res = await fetch("/api/generate-geometry", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            ...(controller ? { signal: controller.signal } : {})
+          });
+          const data = await res.json().catch(() => ({}));
+          return { res, data, aborted: false };
+        } catch (fetchErr) {
+          if (fetchErr && fetchErr.name === "AbortError") {
+            return { res: { ok: false, status: 504 }, data: {}, aborted: true };
+          }
+          throw fetchErr;
+        } finally {
+          if (timerId) clearTimeout(timerId);
+        }
+      }
+
+      try {
+        let { res, data, aborted } = await requestRevision(basePayload, 58000);
+
+        if ((!res.ok && res.status === 504) || aborted) {
+          logConsole("Phản hồi sửa hình chậm (504) — đang thử lại bằng bản tốc độ cao...", "warn");
+          setLoadingState(true, "Đang thử lại sửa hình ở chế độ tốc độ cao...");
+          const retryResult = await requestRevision(
+            {
+              ...basePayload,
+              preferredModel: undefined,
+              autoUpdate: true,
+              fastMode: true
+            },
+            35000
+          );
+          res = retryResult.res;
+          data = retryResult.data;
+          aborted = retryResult.aborted;
+        }
+
+        if (data.discovery) {
+          renderGeminiDiscoveryUI(data.discovery, data.modelUsed);
+        }
+
+        if (!res.ok) {
+          throw new Error(data.error || `Server trả về lỗi ${res.status}`);
+        }
+        if (!data.result) {
+          throw new Error("Server không trả về dữ liệu hình học đã sửa.");
+        }
+
+        const jsonResult = extractAndParseJSON(data.result);
+        if (!jsonResult) {
+          throw new Error("Không phân tích được JSON hình học sau khi sửa.");
+        }
+
+        geometryUndoStack.push(prevGeometrySnapshot);
+        if (geometryUndoStack.length > 10) geometryUndoStack.shift();
+
+        renderGeometryFromJSON(jsonResult);
+
+        const aiNote =
+          (typeof jsonResult.revisionNote === "string" && jsonResult.revisionNote.trim()) ||
+          (typeof jsonResult.description === "string" && jsonResult.description.trim()) ||
+          "Đã cập nhật hình vẽ theo góp ý của bạn.";
+
+        feedbackChatHistory.push({
+          role: "assistant",
+          text: `✓ ${aiNote}`
+        });
+        renderFeedbackChatMessages();
+        setLoadingState(false, `Đã sửa hình (${data.modelUsed || activeFreeGeminiModel || "Gemini"})`);
+        logConsole(`AI đã sửa hình thành công (${data.modelUsed || "Gemini"}): ${aiNote}`);
+      } catch (err) {
+        feedbackChatHistory.push({
+          role: "assistant",
+          text: `Không thể sửa hình: ${err.message}`,
+          isError: true
+        });
+        renderFeedbackChatMessages();
+        logConsole(`LỖI SỬA HÌNH: ${err.message}`, "error");
+        setLoadingState(false, "Gặp lỗi khi sửa hình!");
+      } finally {
+        setFeedbackLoadingState(false);
+        if (feedbackInputEl) feedbackInputEl.focus();
       }
     }
 
@@ -4596,6 +4891,7 @@
             document.getElementById("promptInput").value = PRESETS[idx].text;
             logConsole(`Đã nạp mẫu đề: "${PRESETS[idx].title}"`);
             if (PRESETS[idx].sampleData) {
+              resetFeedbackChatSession();
               renderGeometryFromJSON(JSON.parse(JSON.stringify(PRESETS[idx].sampleData)));
             }
           }
@@ -4606,9 +4902,41 @@
       const generateBtn = document.getElementById("generateBtn");
       generateBtn.addEventListener("click", generateGeometryFromAI);
 
-      // Phím tắt Ctrl + Enter để tạo hình
+      // Sự kiện cho ô Chat góp ý sửa hình AI
+      const btnSendFeedback = document.getElementById("btnSendFeedback");
+      const feedbackInput = document.getElementById("feedbackInput");
+      const btnUndoFeedback = document.getElementById("btnUndoFeedback");
+      const btnClearFeedbackChat = document.getElementById("btnClearFeedbackChat");
+
+      if (btnSendFeedback) {
+        btnSendFeedback.addEventListener("click", sendGeometryFeedbackToAI);
+      }
+      if (feedbackInput) {
+        feedbackInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendGeometryFeedbackToAI();
+          }
+        });
+      }
+      if (btnUndoFeedback) {
+        btnUndoFeedback.addEventListener("click", undoLastGeometryFeedback);
+      }
+      if (btnClearFeedbackChat) {
+        btnClearFeedbackChat.addEventListener("click", () => {
+          feedbackChatHistory = [];
+          renderFeedbackChatMessages();
+        });
+      }
+
+      // Phím tắt Ctrl + Enter để tạo hình (trừ khi đang gõ trong ô chat góp ý sửa hình)
       document.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          if (document.activeElement && document.activeElement.id === "feedbackInput") {
+            e.preventDefault();
+            sendGeometryFeedbackToAI();
+            return;
+          }
           generateGeometryFromAI();
         }
       });
