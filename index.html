@@ -545,6 +545,29 @@
               <span class="text-[10px] leading-none">Sửa</span>
             </button>
           </div>
+
+          <!-- Thanh tự học AI: Lưu mẫu chuẩn & Mở Bộ nhớ học hỏi -->
+          <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
+            <button
+              type="button"
+              id="btnSaveGoldenExample"
+              class="flex-1 py-1 px-2 rounded-lg bg-amber-50/90 hover:bg-amber-100 border border-amber-200/80 text-amber-800 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
+              title="Lưu hình vẽ chuẩn hiện tại để AI bắt chước các lần sau"
+            >
+              <i class="fa-solid fa-star text-amber-500 text-[10px]"></i>
+              <span>Lưu mẫu chuẩn</span>
+            </button>
+            <button
+              type="button"
+              id="btnOpenLearningModal"
+              class="flex-1 py-1 px-2 rounded-lg bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-800 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
+              title="Xem & quản lý các quy tắc, mẫu hình AI đã tự học và đồng bộ đám mây"
+            >
+              <i class="fa-solid fa-brain text-indigo-600 text-[10px]"></i>
+              <span id="learningCountLabel">Bộ nhớ AI (0)</span>
+              <span id="learningCloudDot" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Đang đồng bộ đám mây"></span>
+            </button>
+          </div>
         </div>
 
         <!-- 4. MENU THẢ: MẪU ĐỀ TOÁN NHANH & NHẬT KÝ HỆ THỐNG -->
@@ -758,6 +781,106 @@
           </button>
           <button id="copyJsonBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-sm shadow-blue-600/20 transition flex items-center gap-1.5">
             <i class="fa-solid fa-copy"></i> <span id="copyJsonBtnLabel">Sao chép OMML XML</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BỘ NHỚ TỰ HỌC AI (QUY TẮC RÚT KINH NGHIỆM & MẪU HÌNH CHUẨN + ĐỒNG BỘ FIREBASE) -->
+  <div id="learningMemoryModal" class="hidden fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-3.5 max-h-[90vh] flex flex-col">
+      <!-- Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center">
+            <i class="fa-solid fa-brain text-sm"></i>
+          </span>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm leading-tight">Bộ nhớ tự học của AI</h3>
+            <p class="text-[11px] text-slate-500">AI tự rút quy tắc sau mỗi lần bạn góp ý sửa hình &amp; học theo mẫu chuẩn đã duyệt</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+            <button type="button" id="tabBtnLearnedRules" class="px-2.5 py-1 rounded-md font-bold bg-white text-indigo-700 shadow-sm transition">
+              Quy tắc (<span id="tabRulesCount">0</span>)
+            </button>
+            <button type="button" id="tabBtnGoldenExamples" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">
+              Mẫu chuẩn (<span id="tabExamplesCount">0</span>)
+            </button>
+          </div>
+          <button type="button" id="closeLearningModal" class="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-base flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thanh đồng bộ đám mây Firebase (Google Login) -->
+      <div id="learningCloudBar" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/90 text-xs shrink-0">
+        <div id="learningCloudStatusText" class="flex items-center gap-2 text-slate-700 min-w-0">
+          <i class="fa-solid fa-cloud text-slate-400"></i>
+          <span class="truncate">Đang lưu cục bộ trên trình duyệt. Đăng nhập Google để đồng bộ đám mây trên mọi máy.</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            id="btnLearningGoogleLogin"
+            class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+          >
+            <i class="fa-brands fa-google text-blue-600"></i>
+            <span>Đăng nhập Google</span>
+          </button>
+          <button
+            type="button"
+            id="btnLearningGoogleLogout"
+            class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-600 hover:text-rose-700 text-[11px] font-semibold transition"
+          >
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+
+      <!-- Ô dạy thêm quy tắc thủ công (chỉ hiện ở tab Quy tắc) -->
+      <div id="manualRuleFormRow" class="flex items-center gap-1.5 shrink-0">
+        <input
+          id="manualRuleInput"
+          type="text"
+          maxlength="500"
+          placeholder="Dạy AI quy tắc mới (vd: Với hình chóp S.ABCD có SA ⊥ đáy, luôn vẽ SA thẳng đứng bên trái)..."
+          class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition"
+        />
+        <button
+          type="button"
+          id="btnAddManualRule"
+          class="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+        >
+          <i class="fa-solid fa-plus text-[10px]"></i>
+          <span>Dạy AI</span>
+        </button>
+      </div>
+
+      <!-- Danh sách nội dung tab -->
+      <div id="learningModalList" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[180px] max-h-[340px]"></div>
+
+      <!-- Footer: Trạng thái + Xuất / Nhập dự phòng JSON -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200 shrink-0">
+        <span id="learningModalToast" class="text-xs font-semibold text-emerald-600"></span>
+        <div class="flex items-center gap-2">
+          <input id="importMemoryFileInput" type="file" accept=".json,application/json" class="hidden" />
+          <button
+            type="button"
+            id="btnImportMemoryJson"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-file-import text-[11px]"></i> Nhập JSON
+          </button>
+          <button
+            type="button"
+            id="btnExportMemoryJson"
+            class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold transition flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-file-export text-[11px]"></i> Xuất bộ nhớ
           </button>
         </div>
       </div>
@@ -4378,6 +4501,17 @@
         ? discoveredFreeModels.map((m) => m && m.id).filter(Boolean).slice(0, 6)
         : [];
 
+      const learnedCtx =
+        window.GeometryLearningMemory && typeof window.GeometryLearningMemory.getRelevantContext === "function"
+          ? window.GeometryLearningMemory.getRelevantContext(promptText)
+          : { learnedRules: [], learnedExamples: [] };
+
+      if (learnedCtx.learnedRules.length > 0 || learnedCtx.learnedExamples.length > 0) {
+        logConsole(
+          `Áp dụng bộ nhớ tự học: ${learnedCtx.learnedRules.length} quy tắc & ${learnedCtx.learnedExamples.length} mẫu chuẩn liên quan.`
+        );
+      }
+
       const basePayload = {
         prompt: promptText,
         attachment: uploadedProblemAttachment
@@ -4390,7 +4524,9 @@
           : undefined,
         preferredModel: autoUpdateGemini ? undefined : activeFreeGeminiModel,
         autoUpdate: autoUpdateGemini,
-        knownFreeModels
+        knownFreeModels,
+        learnedRules: learnedCtx.learnedRules,
+        learnedExamples: learnedCtx.learnedExamples
       };
 
       try {
@@ -4615,6 +4751,11 @@
         ? discoveredFreeModels.map((m) => m && m.id).filter(Boolean).slice(0, 6)
         : [];
 
+      const learnedCtx =
+        window.GeometryLearningMemory && typeof window.GeometryLearningMemory.getRelevantContext === "function"
+          ? window.GeometryLearningMemory.getRelevantContext(`${promptText} ${feedbackText}`)
+          : { learnedRules: [], learnedExamples: [] };
+
       const basePayload = {
         prompt: promptText,
         feedback: feedbackText,
@@ -4630,7 +4771,9 @@
           : undefined,
         preferredModel: autoUpdateGemini ? undefined : activeFreeGeminiModel,
         autoUpdate: autoUpdateGemini,
-        knownFreeModels
+        knownFreeModels,
+        learnedRules: learnedCtx.learnedRules,
+        learnedExamples: learnedCtx.learnedExamples
       };
 
       try {
@@ -4686,6 +4829,27 @@
         renderFeedbackChatMessages();
         setLoadingState(false, `Đã sửa hình (${data.modelUsed || activeFreeGeminiModel || "Gemini"})`);
         logConsole(`AI đã sửa hình thành công (${data.modelUsed || "Gemini"}): ${aiNote}`);
+
+        // Tự động ghi nhớ bài học kinh nghiệm từ lần góp ý sửa hình này
+        if (window.GeometryLearningMemory && typeof window.GeometryLearningMemory.recordLearnedRule === "function") {
+          const distilled = jsonResult.learnedRule && typeof jsonResult.learnedRule === "object" ? jsonResult.learnedRule : null;
+          const ruleText =
+            (distilled && typeof distilled.ruleText === "string" && distilled.ruleText.trim().length >= 5)
+              ? distilled.ruleText.trim()
+              : (feedbackText.length >= 10 ? `Lưu ý khi vẽ hình tương tự: ${feedbackText}` : "");
+          if (ruleText) {
+            window.GeometryLearningMemory.recordLearnedRule({
+              ruleText,
+              category: distilled?.category,
+              keywords: distilled?.keywords,
+              sourceFeedback: feedbackText
+            }).then((savedRule) => {
+              if (savedRule) {
+                logConsole(`AI đã ghi nhớ bài học mới cho các lần vẽ sau: "${savedRule.ruleText}"`);
+              }
+            }).catch(() => {});
+          }
+        }
       } catch (err) {
         feedbackChatHistory.push({
           role: "assistant",
@@ -4916,6 +5080,340 @@
           if (feedbackInput) feedbackInput.value = "";
           renderFeedbackChatMessages();
           logConsole("Đã xóa nội dung và lịch sử góp ý sửa hình.");
+        });
+      }
+
+      // --- BỘ NHỚ TỰ HỌC AI (LƯU MẪU CHUẨN, QUY TẮC HỌC HỎI & ĐỒNG BỘ FIREBASE) ---
+      let activeLearningTab = "rules";
+      let latestLearningSnap = { rules: [], examples: [], user: null, cloudConnected: false, cloudReady: false };
+
+      function showLearningToast(msg, isErr = false) {
+        const toast = document.getElementById("learningModalToast");
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.className = isErr ? "text-xs font-semibold text-rose-600" : "text-xs font-semibold text-emerald-600";
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { toast.textContent = ""; }, 3500);
+      }
+
+      function renderLearningMemoryUI(snap) {
+        latestLearningSnap = snap || latestLearningSnap;
+        const total = (latestLearningSnap.rules?.length || 0) + (latestLearningSnap.examples?.length || 0);
+
+        const countLabel = document.getElementById("learningCountLabel");
+        if (countLabel) countLabel.textContent = `Bộ nhớ AI (${total})`;
+
+        const cloudDot = document.getElementById("learningCloudDot");
+        if (cloudDot) {
+          if (latestLearningSnap.user) cloudDot.classList.remove("hidden");
+          else cloudDot.classList.add("hidden");
+        }
+
+        const tabRulesCount = document.getElementById("tabRulesCount");
+        const tabExamplesCount = document.getElementById("tabExamplesCount");
+        if (tabRulesCount) tabRulesCount.textContent = String(latestLearningSnap.rules?.length || 0);
+        if (tabExamplesCount) tabExamplesCount.textContent = String(latestLearningSnap.examples?.length || 0);
+
+        // Thanh trạng thái đăng nhập Google / đồng bộ đám mây
+        const cloudStatusEl = document.getElementById("learningCloudStatusText");
+        const btnLogin = document.getElementById("btnLearningGoogleLogin");
+        const btnLogout = document.getElementById("btnLearningGoogleLogout");
+        if (latestLearningSnap.user) {
+          if (cloudStatusEl) {
+            cloudStatusEl.innerHTML = "";
+            const dot = document.createElement("span");
+            dot.className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
+            const txt = document.createElement("span");
+            txt.className = "truncate font-semibold text-emerald-800";
+            txt.textContent = `Đang đồng bộ đám mây: ${latestLearningSnap.user.displayName} (${latestLearningSnap.user.email})`;
+            cloudStatusEl.appendChild(dot);
+            cloudStatusEl.appendChild(txt);
+          }
+          if (btnLogin) btnLogin.classList.add("hidden");
+          if (btnLogout) btnLogout.classList.remove("hidden");
+        } else {
+          if (cloudStatusEl) {
+            cloudStatusEl.innerHTML =
+              '<i class="fa-solid fa-cloud text-slate-400"></i><span class="truncate">Đang lưu trên trình duyệt này. Đăng nhập Google để đồng bộ mọi thiết bị.</span>';
+          }
+          if (btnLogin) btnLogin.classList.remove("hidden");
+          if (btnLogout) btnLogout.classList.add("hidden");
+        }
+
+        // Chuyển đổi style tab & thanh thêm quy tắc thủ công
+        const tabBtnRules = document.getElementById("tabBtnLearnedRules");
+        const tabBtnEx = document.getElementById("tabBtnGoldenExamples");
+        const manualRow = document.getElementById("manualRuleFormRow");
+        if (activeLearningTab === "rules") {
+          if (tabBtnRules) tabBtnRules.className = "px-2.5 py-1 rounded-md font-bold bg-white text-indigo-700 shadow-sm transition";
+          if (tabBtnEx) tabBtnEx.className = "px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition";
+          if (manualRow) manualRow.classList.remove("hidden");
+        } else {
+          if (tabBtnRules) tabBtnRules.className = "px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition";
+          if (tabBtnEx) tabBtnEx.className = "px-2.5 py-1 rounded-md font-bold bg-white text-amber-700 shadow-sm transition";
+          if (manualRow) manualRow.classList.add("hidden");
+        }
+
+        const listEl = document.getElementById("learningModalList");
+        if (!listEl) return;
+        listEl.innerHTML = "";
+
+        if (activeLearningTab === "rules") {
+          const rules = latestLearningSnap.rules || [];
+          if (rules.length === 0) {
+            listEl.innerHTML =
+              '<div class="text-center py-8 px-4 text-xs text-slate-500 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">Chưa có quy tắc nào. Mỗi lần bạn góp ý sửa hình ở ô chat hoặc nhập quy tắc dạy AI ở trên, hệ thống sẽ tự ghi nhớ để lần sau vẽ chuẩn ngay từ đầu.</div>';
+            return;
+          }
+          const catLabels = {
+            "3D_POLYHEDRON": "Đa diện 3D",
+            "3D_SOLID": "Khối tròn xoay",
+            "2D_PLANE": "Hình phẳng 2D",
+            "LABELS_ANGLES": "Nhãn & Góc",
+            "GENERAL": "Quy tắc chung"
+          };
+          rules.forEach((r) => {
+            const card = document.createElement("div");
+            card.className = "p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/80 flex items-start justify-between gap-2.5";
+
+            const body = document.createElement("div");
+            body.className = "min-w-0 flex-1 space-y-1";
+
+            const textEl = document.createElement("div");
+            textEl.className = "text-xs font-semibold text-slate-800 leading-snug";
+            textEl.textContent = r.ruleText;
+            body.appendChild(textEl);
+
+            const meta = document.createElement("div");
+            meta.className = "flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500";
+            const catSpan = document.createElement("span");
+            catSpan.className = "px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200/70 font-semibold";
+            catSpan.textContent = catLabels[r.category] || "Quy tắc chung";
+            meta.appendChild(catSpan);
+
+            const hitSpan = document.createElement("span");
+            hitSpan.className = "px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-semibold";
+            hitSpan.textContent = `Củng cố ×${r.hits || 1}`;
+            meta.appendChild(hitSpan);
+
+            if (r.sourceFeedback) {
+              const srcSpan = document.createElement("span");
+              srcSpan.className = "truncate max-w-[260px] italic";
+              srcSpan.textContent = `Từ góp ý: "${r.sourceFeedback}"`;
+              meta.appendChild(srcSpan);
+            }
+            body.appendChild(meta);
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "shrink-0 w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition";
+            delBtn.title = "Xóa quy tắc này";
+            delBtn.innerHTML = '<i class="fa-solid fa-trash-can text-[11px]"></i>';
+            delBtn.addEventListener("click", () => {
+              window.GeometryLearningMemory?.deleteRule(r.id);
+              showLearningToast("Đã xóa quy tắc.");
+            });
+
+            card.appendChild(body);
+            card.appendChild(delBtn);
+            listEl.appendChild(card);
+          });
+        } else {
+          const examples = latestLearningSnap.examples || [];
+          if (examples.length === 0) {
+            listEl.innerHTML =
+              '<div class="text-center py-8 px-4 text-xs text-slate-500 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">Chưa có mẫu hình chuẩn nào. Khi AI vẽ được hình ưng ý (hoặc sau khi bạn sửa xong), bấm <b>Lưu mẫu chuẩn</b> để AI học theo cách dựng hình này.</div>';
+            return;
+          }
+          examples.forEach((ex) => {
+            const card = document.createElement("div");
+            card.className = "p-2.5 rounded-xl bg-amber-50/40 border border-amber-200/70 flex items-start justify-between gap-2.5";
+
+            const body = document.createElement("div");
+            body.className = "min-w-0 flex-1 space-y-1";
+
+            const head = document.createElement("div");
+            head.className = "flex items-center gap-1.5";
+            const dimBadge = document.createElement("span");
+            dimBadge.className = "px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0";
+            dimBadge.textContent = ex.dimension || "3D";
+            const titleEl = document.createElement("span");
+            titleEl.className = "text-xs font-bold text-slate-800 truncate";
+            titleEl.textContent = ex.title;
+            head.appendChild(dimBadge);
+            head.appendChild(titleEl);
+            body.appendChild(head);
+
+            const promptEl = document.createElement("div");
+            promptEl.className = "text-[11px] text-slate-600 line-clamp-2";
+            promptEl.textContent = ex.promptText;
+            body.appendChild(promptEl);
+
+            const actions = document.createElement("div");
+            actions.className = "shrink-0 flex items-center gap-1";
+
+            const loadBtn = document.createElement("button");
+            loadBtn.type = "button";
+            loadBtn.className = "px-2 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-blue-700 text-[11px] font-semibold transition";
+            loadBtn.textContent = "Mở hình";
+            loadBtn.addEventListener("click", () => {
+              const pInput = document.getElementById("promptInput");
+              if (pInput && ex.promptText) pInput.value = ex.promptText;
+              resetFeedbackChatSession();
+              renderGeometryFromJSON(JSON.parse(JSON.stringify(ex.geometrySummary)));
+              document.getElementById("learningMemoryModal")?.classList.add("hidden");
+              logConsole(`Đã mở mẫu chuẩn đã lưu: "${ex.title}"`);
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition";
+            delBtn.title = "Xóa mẫu chuẩn này";
+            delBtn.innerHTML = '<i class="fa-solid fa-trash-can text-[11px]"></i>';
+            delBtn.addEventListener("click", () => {
+              window.GeometryLearningMemory?.deleteExample(ex.id);
+              showLearningToast("Đã xóa mẫu hình chuẩn.");
+            });
+
+            actions.appendChild(loadBtn);
+            actions.appendChild(delBtn);
+            card.appendChild(body);
+            card.appendChild(actions);
+            listEl.appendChild(card);
+          });
+        }
+      }
+
+      function attachLearningMemoryBridge() {
+        if (!window.GeometryLearningMemory || window._learningBridgeAttached) return;
+        window._learningBridgeAttached = true;
+        window.GeometryLearningMemory.subscribe(renderLearningMemoryUI);
+      }
+      attachLearningMemoryBridge();
+      window.addEventListener("geometry-learning-ready", attachLearningMemoryBridge);
+
+      const btnSaveGoldenExample = document.getElementById("btnSaveGoldenExample");
+      if (btnSaveGoldenExample) {
+        btnSaveGoldenExample.addEventListener("click", async () => {
+          if (!currentGeometryData || !Array.isArray(currentGeometryData.vertices)) {
+            logConsole("Chưa có hình vẽ trên khung để lưu làm mẫu chuẩn.", "warn");
+            setLoadingState(false, "Chưa có hình");
+            return;
+          }
+          if (!window.GeometryLearningMemory) {
+            logConsole("Bộ nhớ tự học đang khởi tạo, vui lòng thử lại sau giây lát.", "warn");
+            return;
+          }
+          const promptText = (document.getElementById("promptInput")?.value || "").trim() || currentGeometryData.title || "Mẫu hình chuẩn";
+          const saved = await window.GeometryLearningMemory.saveGoldenExample({
+            promptText,
+            geometryData: currentGeometryData
+          });
+          if (saved) {
+            logConsole(`Đã lưu mẫu hình chuẩn "${saved.title}" vào bộ nhớ tự học AI!`);
+            setLoadingState(false, "Đã lưu mẫu học");
+          }
+        });
+      }
+
+      const learningModal = document.getElementById("learningMemoryModal");
+      const btnOpenLearningModal = document.getElementById("btnOpenLearningModal");
+      const closeLearningModal = document.getElementById("closeLearningModal");
+      if (btnOpenLearningModal && learningModal) {
+        btnOpenLearningModal.addEventListener("click", () => {
+          renderLearningMemoryUI(window.GeometryLearningMemory?.getSnapshot() || latestLearningSnap);
+          learningModal.classList.remove("hidden");
+        });
+      }
+      if (closeLearningModal && learningModal) {
+        closeLearningModal.addEventListener("click", () => learningModal.classList.add("hidden"));
+      }
+      if (learningModal) {
+        learningModal.addEventListener("click", (e) => {
+          if (e.target === learningModal) learningModal.classList.add("hidden");
+        });
+      }
+
+      document.getElementById("tabBtnLearnedRules")?.addEventListener("click", () => {
+        activeLearningTab = "rules";
+        renderLearningMemoryUI(latestLearningSnap);
+      });
+      document.getElementById("tabBtnGoldenExamples")?.addEventListener("click", () => {
+        activeLearningTab = "examples";
+        renderLearningMemoryUI(latestLearningSnap);
+      });
+
+      const manualRuleInput = document.getElementById("manualRuleInput");
+      const btnAddManualRule = document.getElementById("btnAddManualRule");
+      async function submitManualRule() {
+        const text = (manualRuleInput?.value || "").trim();
+        if (text.length < 5) {
+          showLearningToast("Nhập quy tắc ít nhất 5 ký tự.", true);
+          return;
+        }
+        const saved = await window.GeometryLearningMemory?.recordLearnedRule({
+          ruleText: text,
+          sourceFeedback: "Giáo viên nhập trực tiếp"
+        });
+        if (saved) {
+          if (manualRuleInput) manualRuleInput.value = "";
+          showLearningToast("Đã lưu quy tắc mới cho AI!");
+          logConsole(`Đã dạy AI quy tắc mới: "${saved.ruleText}"`);
+        }
+      }
+      if (btnAddManualRule) btnAddManualRule.addEventListener("click", submitManualRule);
+      if (manualRuleInput) {
+        manualRuleInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitManualRule();
+          }
+        });
+      }
+
+      document.getElementById("btnLearningGoogleLogin")?.addEventListener("click", async () => {
+        try {
+          await window.GeometryLearningMemory?.signInWithGoogle();
+          showLearningToast("Đăng nhập thành công — đang đồng bộ bộ nhớ AI lên đám mây!");
+        } catch (err) {
+          showLearningToast(`Không thể đăng nhập Google: ${err?.message || err}`, true);
+        }
+      });
+
+      document.getElementById("btnLearningGoogleLogout")?.addEventListener("click", async () => {
+        try {
+          await window.GeometryLearningMemory?.signOutUser();
+          showLearningToast("Đã đăng xuất (vẫn giữ bản lưu cục bộ trên máy này).");
+        } catch (err) {
+          showLearningToast(`Lỗi đăng xuất: ${err?.message || err}`, true);
+        }
+      });
+
+      document.getElementById("btnExportMemoryJson")?.addEventListener("click", () => {
+        if (!window.GeometryLearningMemory) return;
+        const jsonStr = window.GeometryLearningMemory.exportMemoryJson();
+        triggerBlobDownload(new Blob([jsonStr], { type: "application/json;charset=utf-8" }), "bo-nho-tu-hoc-ai-hinh-hoc.json");
+        showLearningToast("Đã tải tệp sao lưu bộ nhớ AI (.json).");
+      });
+
+      const importMemoryFileInput = document.getElementById("importMemoryFileInput");
+      document.getElementById("btnImportMemoryJson")?.addEventListener("click", () => {
+        if (importMemoryFileInput) {
+          importMemoryFileInput.value = "";
+          importMemoryFileInput.click();
+        }
+      });
+      if (importMemoryFileInput) {
+        importMemoryFileInput.addEventListener("change", async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file || !window.GeometryLearningMemory) return;
+          try {
+            const text = await file.text();
+            const res = await window.GeometryLearningMemory.importMemoryJson(text);
+            showLearningToast(`Đã nhập ${res.addedRules} quy tắc & ${res.addedExamples} mẫu chuẩn!`);
+          } catch (err) {
+            showLearningToast(`Tệp JSON không hợp lệ: ${err?.message || err}`, true);
+          }
         });
       }
 
@@ -6805,5 +7303,6 @@
       }
     }
   </script>
+  <script type="module" src="/client/learningMemory.ts"></script>
 </body>
 </html>

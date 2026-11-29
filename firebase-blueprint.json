@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "LearnedRule": {
+      "title": "LearnedRule",
+      "description": "A reusable geometry drawing rule automatically distilled from user corrections or manually added by the teacher to improve future AI drawings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this learned rule.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ruleText": {
+          "type": "string",
+          "description": "Concise, reusable Vietnamese/English geometry drawing rule for future prompts.",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "description": "Geometry domain category for targeted retrieval.",
+          "enum": [
+            "3D_POLYHEDRON",
+            "3D_SOLID",
+            "2D_PLANE",
+            "LABELS_ANGLES",
+            "GENERAL"
+          ]
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Up to 10 normalized geometry keywords used to match relevant future problems."
+        },
+        "sourceFeedback": {
+          "type": "string",
+          "description": "Original user correction or manual note that generated this rule.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "hits": {
+          "type": "number",
+          "description": "Reinforcement count indicating how many times this rule was learned or confirmed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ruleText",
+        "category",
+        "keywords",
+        "sourceFeedback",
+        "hits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GoldenExample": {
+      "title": "GoldenExample",
+      "description": "A verified gold-standard geometry problem and coordinate structure approved by the user for few-shot AI prompting.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who saved this verified example.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short descriptive title of the geometry figure.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "dimension": {
+          "type": "string",
+          "description": "Dimensionality of the verified geometry model.",
+          "enum": [
+            "2D",
+            "3D"
+          ]
+        },
+        "promptText": {
+          "type": "string",
+          "description": "Original geometry problem text associated with this verified drawing.",
+          "minLength": 3,
+          "maxLength": 1200
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Up to 12 normalized geometry keywords used for semantic few-shot retrieval."
+        },
+        "geometrySummary": {
+          "type": "object",
+          "description": "Native structured map containing the verified vertices, edges, angles, faces, circles, solids, and constraints."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "dimension",
+        "promptText",
+        "keywords",
+        "geometrySummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/learned_rules/{ruleId}": {
+      "schema": {
+        "$ref": "#/entities/LearnedRule"
+      },
+      "description": "Stores per-user learned geometry drawing rules synchronized across devices."
+    },
+    "/golden_examples/{exampleId}": {
+      "schema": {
+        "$ref": "#/entities/GoldenExample"
+      },
+      "description": "Stores per-user verified gold-standard geometry examples used for few-shot AI improvement."
+    }
+  }
+}

@@ -377,6 +377,8 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
       feedback,
       currentGeometry,
       feedbackHistory,
+      learnedRules,
+      learnedExamples,
     } = body;
     const trimmedPrompt = typeof prompt === "string" ? prompt.trim() : "";
     const trimmedFeedback = typeof feedback === "string" ? feedback.trim() : "";
@@ -384,6 +386,36 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
       Boolean(currentGeometry) &&
       typeof currentGeometry === "object" &&
       Array.isArray((currentGeometry as any).vertices);
+
+    const sanitizedLearnedRules: string[] = Array.isArray(learnedRules)
+      ? learnedRules
+          .filter((r): r is string => typeof r === "string" && r.trim().length >= 5)
+          .map((r) => r.trim().slice(0, 400))
+          .slice(0, 10)
+      : [];
+
+    const sanitizedLearnedExamples: Array<{
+      title: string;
+      promptText: string;
+      geometrySummary: Record<string, any>;
+    }> = Array.isArray(learnedExamples)
+      ? learnedExamples
+          .filter(
+            (ex) =>
+              ex &&
+              typeof ex === "object" &&
+              typeof ex.promptText === "string" &&
+              ex.geometrySummary &&
+              typeof ex.geometrySummary === "object" &&
+              Array.isArray(ex.geometrySummary.vertices)
+          )
+          .slice(0, 2)
+          .map((ex) => ({
+            title: String(ex.title || ex.geometrySummary.title || "Mẫu chuẩn").slice(0, 140),
+            promptText: String(ex.promptText).slice(0, 600),
+            geometrySummary: ex.geometrySummary,
+          }))
+      : [];
 
     const inlineParts: Array<{ inlineData: { mimeType: string; data: string } }> = [];
     let extractedAttachmentText = "";
@@ -540,6 +572,28 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
     let hadOverloaded = false;
     let refreshedOnce = false;
 
+    const learnedMemoryBlock = (() => {
+      const sections: string[] = [];
+      if (sanitizedLearnedRules.length > 0) {
+        const numbered = sanitizedLearnedRules.map((rule, idx) => `${idx + 1}. ${rule}`).join("\n");
+        sections.push(
+          `KINH NGHIỆM ĐÃ HỌC TỪ CÁC LẦN GÓP Ý TRƯỚC CỦA GIÁO VIÊN (BẮT BUỘC TUÂN THỦ ĐỂ KHÔNG LẶP LẠI LỖI CŨ):\n${numbered}`
+        );
+      }
+      if (sanitizedLearnedExamples.length > 0) {
+        const formattedExamples = sanitizedLearnedExamples
+          .map(
+            (ex, idx) =>
+              `--- Mẫu chuẩn #${idx + 1} (${ex.title}) ---\nĐề bài: ${ex.promptText}\nJSON chuẩn đã duyệt: ${JSON.stringify(ex.geometrySummary)}`
+          )
+          .join("\n\n");
+        sections.push(
+          `CÁC MẪU HÌNH CHUẨN TƯƠNG TỰ ĐÃ ĐƯỢC GIÁO VIÊN DUYỆT (THAM KHẢO CÁCH ĐẶT TỌA ĐỘ, NÉT KHUẤT VÀ KÝ HIỆU):\n${formattedExamples}`
+        );
+      }
+      return sections.join("\n\n");
+    })();
+
     const combinedInstructionText = (() => {
       // Chế độ góp ý chỉnh sửa trực tiếp hình vẽ hiện tại
       if (trimmedFeedback) {
@@ -549,6 +603,9 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
           "Người dùng nhận thấy hình vẽ hiện tại có điểm chưa chính xác hoặc cần bổ sung/chỉnh sửa. " +
           "Hãy cập nhật lại JSON hình học hiện tại để đáp ứng ĐẦY ĐỦ và CHÍNH XÁC yêu cầu chỉnh sửa dưới đây, giữ nguyên các phần đã đúng của hình hiện tại trừ khi yêu cầu sửa đổi ảnh hưởng tới chúng."
         );
+        if (learnedMemoryBlock) {
+          blocks.push(learnedMemoryBlock);
+        }
         if (extractedAttachmentText) {
           blocks.push(`Nội dung đề bài từ ${attachmentSummaryLabel || "tệp đính kèm"}:\n${extractedAttachmentText.slice(0, 8000)}`);
         }
@@ -583,13 +640,17 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
         blocks.push(`YÊU CẦU SỬA ĐỔI MỚI NHẤT CỦA NGƯỜI DÙNG:\n${trimmedFeedback}`);
         blocks.push(
           "Yêu cầu đầu ra: Trả về DUY NHẤT một chuỗi JSON hợp lệ đầy đủ theo đúng cấu trúc bắt buộc (vertices, edges, angles, faces, circles, solids, constraints). " +
-          "Thêm trường tùy chọn \"revisionNote\" (1-2 câu tiếng Việt ngắn gọn xác nhận chính xác những gì đã sửa trên hình). " +
+          "Thêm trường \"revisionNote\" (1-2 câu tiếng Việt ngắn gọn xác nhận chính xác những gì đã sửa trên hình). " +
+          "ĐỒNG THỜI thêm trường \"learnedRule\": { \"ruleText\": \"1 câu quy tắc tổng quát ngắn gọn rút kinh nghiệm từ lần sửa này để các lần vẽ sau làm đúng ngay từ đầu\", \"category\": \"3D_POLYHEDRON\" | \"3D_SOLID\" | \"2D_PLANE\" | \"LABELS_ANGLES\" | \"GENERAL\", \"keywords\": [\"từ khóa hình học liên quan\"] } (chỉ để null nếu góp ý quá vụn vặt không thể tổng quát hóa). " +
           "Nếu có thêm/sửa trung điểm, chân đường cao, giao điểm, phân giác hoặc độ dài/góc, hãy tính lại tọa độ và khai báo đầy đủ trong constraints."
         );
         return blocks.join("\n\n");
       }
 
       const blocks: string[] = [];
+      if (learnedMemoryBlock) {
+        blocks.push(learnedMemoryBlock);
+      }
       if (extractedAttachmentText) {
         blocks.push(`Nội dung trích xuất từ ${attachmentSummaryLabel || "tệp Word"}:\n${extractedAttachmentText.slice(0, 12000)}`);
       }
@@ -602,7 +663,7 @@ export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiRespon
         );
         return blocks.join("\n\n");
       }
-      return trimmedPrompt;
+      return blocks.length > 0 ? blocks.join("\n\n") : trimmedPrompt;
     })();
 
     const requestContents =

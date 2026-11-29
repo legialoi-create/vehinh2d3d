@@ -1,0 +1,181 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && ownerId == request.auth.uid;
+    }
+
+    function isValidKeywordList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 60));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidLearnedRule(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ruleText', 'category', 'keywords', 'sourceFeedback', 'hits', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ruleText', 'category', 'keywords', 'sourceFeedback', 'hits', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.ruleText is string
+        && data.ruleText.size() >= 5
+        && data.ruleText.size() <= 500
+        && data.category is string
+        && data.category in ['3D_POLYHEDRON', '3D_SOLID', '2D_PLANE', 'LABELS_ANGLES', 'GENERAL']
+        && isValidKeywordList(data.keywords, 10)
+        && data.sourceFeedback is string
+        && data.sourceFeedback.size() <= 300
+        && data.hits is int
+        && data.hits >= 1
+        && data.hits <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGeometrySummary(geo) {
+      return geo is map
+        && geo.keys().hasAll(['dimension', 'title', 'vertices', 'edges'])
+        && geo.keys().hasOnly([
+          'dimension', 'title', 'description', 'vertices', 'edges', 'angles', 'faces', 'circles', 'solids', 'constraints'
+        ])
+        && geo.dimension is string
+        && geo.dimension in ['2D', '3D']
+        && geo.title is string
+        && geo.title.size() >= 1
+        && geo.title.size() <= 160
+        && (!('description' in geo) || (geo.description is string && geo.description.size() <= 600))
+        && geo.vertices is list && geo.vertices.size() >= 1 && geo.vertices.size() <= 64
+        && geo.edges is list && geo.edges.size() <= 128
+        && (!('angles' in geo) || (geo.angles is list && geo.angles.size() <= 48))
+        && (!('faces' in geo) || (geo.faces is list && geo.faces.size() <= 48))
+        && (!('circles' in geo) || (geo.circles is list && geo.circles.size() <= 24))
+        && (!('solids' in geo) || (geo.solids is list && geo.solids.size() <= 16))
+        && (!('constraints' in geo) || (geo.constraints is list && geo.constraints.size() <= 48));
+    }
+
+    function isValidGoldenExample(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'dimension', 'promptText', 'keywords', 'geometrySummary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'dimension', 'promptText', 'keywords', 'geometrySummary', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.dimension is string
+        && data.dimension in ['2D', '3D']
+        && data.promptText is string
+        && data.promptText.size() >= 3
+        && data.promptText.size() <= 1200
+        && isValidKeywordList(data.keywords, 12)
+        && isValidGeometrySummary(data.geometrySummary)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /learned_rules/{ruleId} ---
+    match /learned_rules/{ruleId} {
+      allow get: if isSignedIn()
+        && isValidId(ruleId)
+        && isOwner(existing().ownerId);
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidLearnedRule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidLearnedRule(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Reinforce hit count or refine rule content
+          incoming().diff(existing()).affectedKeys().hasOnly(['hits', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['ruleText', 'category', 'keywords', 'sourceFeedback', 'hits', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isOwner(existing().ownerId);
+    }
+
+    // --- Collection: /golden_examples/{exampleId} ---
+    match /golden_examples/{exampleId} {
+      allow get: if isSignedIn()
+        && isValidId(exampleId)
+        && isOwner(existing().ownerId);
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(exampleId)
+        && isValidGoldenExample(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(exampleId)
+        && isValidGoldenExample(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update verified geometry example details
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dimension', 'promptText', 'keywords', 'geometrySummary', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(exampleId)
+        && isOwner(existing().ownerId);
+    }
+  }
+}
