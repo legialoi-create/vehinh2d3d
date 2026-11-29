@@ -201,19 +201,26 @@
     <div id="leftControlPanel" class="w-full lg:w-[428px] bg-slate-50/90 border-b lg:border-b-0 lg:border-r border-slate-200/90 flex flex-col shrink-0 lg:h-full overflow-y-auto z-10">
       <div class="p-4 space-y-3.5 min-w-0">
 
-        <!-- 1. TỰ ĐỘNG DÒ & CẬP NHẬT PHIÊN BẢN GEMINI MIỄN PHÍ -->
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-2.5">
+        <!-- 1. TỰ ĐỘNG DÒ & CẬP NHẬT PHIÊN BẢN GEMINI MIỄN PHÍ (Gọn 5 dòng) -->
+        <div class="bg-white px-3 py-2.5 rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-1.5">
+          <!-- Dòng 1: Tiêu đề + Nhãn Miễn phí + Nút Dò bản mới -->
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600">
-                <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-5 h-5 shrink-0 rounded-md bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600">
+                <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
               </span>
-              Gemini AI Miễn Phí (Tự động)
-            </span>
+              <span class="text-xs font-bold text-slate-800 truncate">Gemini AI</span>
+              <span
+                id="activeGeminiModelBadge"
+                class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 leading-none"
+              >
+                Miễn phí
+              </span>
+            </div>
             <button
               type="button"
               id="refreshGeminiModelsBtn"
-              class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/90 text-sky-700 hover:text-sky-800 transition flex items-center gap-1.5"
+              class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/90 text-sky-700 hover:text-sky-800 transition flex items-center gap-1"
               title="Dò lại phiên bản Gemini miễn phí mới nhất từ Google"
             >
               <i id="refreshGeminiIcon" class="fa-solid fa-rotate text-[10px]"></i>
@@ -221,47 +228,37 @@
             </button>
           </div>
 
-          <div class="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                  Phiên bản đang dùng
-                </div>
-                <div id="activeGeminiModelName" class="text-xs font-mono font-semibold text-emerald-700 truncate">
-                  Đang dò phiên bản mới nhất...
-                </div>
-              </div>
-              <span
-                id="activeGeminiModelBadge"
-                class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200"
-              >
-                Miễn phí
-              </span>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <select
-                id="geminiModelSelect"
-                aria-label="Danh sách phiên bản Gemini miễn phí đã dò"
-                class="w-full bg-white border border-slate-200 hover:border-blue-300 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition"
-              >
-                <option value="">Đang tải danh sách từ Google...</option>
-              </select>
-            </div>
-
-            <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                id="autoUpdateGeminiToggle"
-                checked
-                class="w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer"
-              />
-              <span>Tự động cập nhật bản miễn phí mới nhất (5 ngày/lần)</span>
-            </label>
+          <!-- Dòng 2: Phiên bản đang dùng -->
+          <div class="flex items-center gap-1.5 text-[11px] min-w-0">
+            <span class="shrink-0 text-slate-500 font-medium">Đang dùng:</span>
+            <span id="activeGeminiModelName" class="font-mono font-semibold text-emerald-700 truncate">
+              Đang dò phiên bản mới nhất...
+            </span>
           </div>
 
-          <div id="geminiDiscoverySummary" class="text-[11px] text-slate-500 leading-relaxed">
-            Đang quét API Google để tìm bản Gemini miễn phí mới nhất (hỗ trợ cả tên phiên bản mới)...
+          <!-- Dòng 3: Chọn phiên bản -->
+          <select
+            id="geminiModelSelect"
+            aria-label="Danh sách phiên bản Gemini miễn phí đã dò"
+            class="w-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-blue-300 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition"
+          >
+            <option value="">Đang tải danh sách từ Google...</option>
+          </select>
+
+          <!-- Dòng 4: Tự động cập nhật -->
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none leading-tight">
+            <input
+              type="checkbox"
+              id="autoUpdateGeminiToggle"
+              checked
+              class="w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer shrink-0"
+            />
+            <span class="truncate">Tự động cập nhật bản miễn phí mới (5 ngày/lần)</span>
+          </label>
+
+          <!-- Dòng 5: Tóm tắt trạng thái dò -->
+          <div id="geminiDiscoverySummary" class="text-[10px] text-slate-500 truncate leading-tight" title="Trạng thái dò phiên bản Gemini miễn phí">
+            Đang quét API Google để tìm bản Gemini miễn phí mới nhất...
           </div>
         </div>
 
@@ -3717,10 +3714,9 @@
           newNameCount > 0 ? `${newNameCount} bản tên mới` : null,
           checkedDate ? `(${sourceLabel} • ${checkedDate} • chu kỳ 5 ngày)` : `(${sourceLabel} • chu kỳ 5 ngày)`
         ].filter(Boolean);
-        summaryEl.textContent = parts.join(" • ");
-        if (snapshot.warning) {
-          summaryEl.title = snapshot.warning;
-        }
+        const summaryText = parts.join(" • ");
+        summaryEl.textContent = summaryText;
+        summaryEl.title = snapshot.warning || summaryText;
       }
     }
 
