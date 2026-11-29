@@ -4388,38 +4388,14 @@
         knownFreeModels
       };
 
-      async function requestGeometry(payload, clientTimeoutMs) {
-        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timerId = controller
-          ? setTimeout(() => controller.abort(), clientTimeoutMs)
-          : null;
-        try {
-          const res = await fetch("/api/generate-geometry", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-            ...(controller ? { signal: controller.signal } : {})
-          });
-          const data = await res.json().catch(() => ({}));
-          return { res, data, aborted: false };
-        } catch (fetchErr) {
-          if (fetchErr && fetchErr.name === "AbortError") {
-            return { res: { ok: false, status: 504 }, data: {}, aborted: true };
-          }
-          throw fetchErr;
-        } finally {
-          if (timerId) clearTimeout(timerId);
-        }
-      }
-
       try {
-        let { res, data, aborted } = await requestGeometry(basePayload, 58000);
+        let { res, data, aborted } = await requestGeometryEndpoint(basePayload, 58000);
 
         // Nếu gặp 504 (Vercel timeout hoặc AI phản hồi chậm), tự động thử lại 1 lần ở chế độ tốc độ cao (Flash-Lite)
         if ((!res.ok && res.status === 504) || aborted) {
           logConsole("Phản hồi đầu tiên bị chậm (504) — đang tự động chuyển sang bản Gemini miễn phí tốc độ cao...", "warn");
           setLoadingState(true, "Phản hồi chậm — đang tự động thử lại bản tốc độ cao...");
-          const retryResult = await requestGeometry(
+          const retryResult = await requestGeometryEndpoint(
             {
               ...basePayload,
               preferredModel: undefined,
@@ -4475,6 +4451,31 @@
       } catch (err) {
         logConsole(`LỖI TIẾN TRÌNH: ${err.message}`, "error");
         setLoadingState(false, "Gặp lỗi xử lý!");
+      }
+    }
+
+    // Helper gọi API /api/generate-geometry có quản lý timeout (dùng chung cho tạo mới & sửa theo góp ý)
+    async function requestGeometryEndpoint(payload, clientTimeoutMs) {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timerId = controller
+        ? setTimeout(() => controller.abort(), clientTimeoutMs)
+        : null;
+      try {
+        const res = await fetch("/api/generate-geometry", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          ...(controller ? { signal: controller.signal } : {})
+        });
+        const data = await res.json().catch(() => ({}));
+        return { res, data, aborted: false };
+      } catch (fetchErr) {
+        if (fetchErr && fetchErr.name === "AbortError") {
+          return { res: { ok: false, status: 504 }, data: {}, aborted: true };
+        }
+        throw fetchErr;
+      } finally {
+        if (timerId) clearTimeout(timerId);
       }
     }
 
@@ -4621,37 +4622,13 @@
         knownFreeModels
       };
 
-      async function requestRevision(payload, clientTimeoutMs) {
-        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timerId = controller
-          ? setTimeout(() => controller.abort(), clientTimeoutMs)
-          : null;
-        try {
-          const res = await fetch("/api/generate-geometry", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-            ...(controller ? { signal: controller.signal } : {})
-          });
-          const data = await res.json().catch(() => ({}));
-          return { res, data, aborted: false };
-        } catch (fetchErr) {
-          if (fetchErr && fetchErr.name === "AbortError") {
-            return { res: { ok: false, status: 504 }, data: {}, aborted: true };
-          }
-          throw fetchErr;
-        } finally {
-          if (timerId) clearTimeout(timerId);
-        }
-      }
-
       try {
-        let { res, data, aborted } = await requestRevision(basePayload, 58000);
+        let { res, data, aborted } = await requestGeometryEndpoint(basePayload, 58000);
 
         if ((!res.ok && res.status === 504) || aborted) {
           logConsole("Phản hồi sửa hình chậm (504) — đang thử lại bằng bản tốc độ cao...", "warn");
           setLoadingState(true, "Đang thử lại sửa hình ở chế độ tốc độ cao...");
-          const retryResult = await requestRevision(
+          const retryResult = await requestGeometryEndpoint(
             {
               ...basePayload,
               preferredModel: undefined,
@@ -5451,17 +5428,6 @@
       link.click();
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-    }
-
-    function drawRoundedRectPath(ctx, x, y, w, h, r) {
-      const radius = Math.min(r, w / 2, h / 2);
-      ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.arcTo(x + w, y, x + w, y + h, radius);
-      ctx.arcTo(x + w, y + h, x, y + h, radius);
-      ctx.arcTo(x, y + h, x, y, radius);
-      ctx.arcTo(x, y, x + w, y, radius);
-      ctx.closePath();
     }
 
     // =========================================================================
@@ -6819,279 +6785,6 @@
         logConsole(`Đã tải file Word (.docx): ${filename}`);
       } catch (err) {
         logConsole(`Lỗi khi xuất file Word: ${err.message}`, "error");
-      }
-    }
-
-    // Helper: Ngắt dòng văn bản tiếng Việt theo bề rộng khung trên Canvas A4
-    function wrapCanvasLines(ctx, text, maxWidth) {
-      const paragraphs = String(text || "").split(/\r?\n/);
-      const lines = [];
-      for (const para of paragraphs) {
-        const trimmed = para.trim();
-        if (!trimmed) continue;
-        const words = trimmed.split(/\s+/);
-        let current = words[0] || "";
-        for (let i = 1; i < words.length; i++) {
-          const test = current + " " + words[i];
-          if (ctx.measureText(test).width <= maxWidth) {
-            current = test;
-          } else {
-            lines.push(current);
-            current = words[i];
-          }
-        }
-        if (current) lines.push(current);
-      }
-      return lines;
-    }
-
-    // Helper: Đóng gói ảnh trang A4 JPEG thành chuẩn file PDF 1.4 nhị phân hợp lệ (100% chuẩn tiếng Việt)
-    function buildSinglePagePdfFromJpeg(jpegBytes, imgW, imgH) {
-      const encoder = new TextEncoder();
-      const parts = [];
-      const offsets = [0]; // index 0 unused; 1..5 are object offsets
-      let byteLength = 0;
-
-      const pushStr = (str) => {
-        const b = encoder.encode(str);
-        parts.push(b);
-        byteLength += b.length;
-      };
-      const pushBytes = (bytes) => {
-        parts.push(bytes);
-        byteLength += bytes.length;
-      };
-
-      pushStr("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
-
-      // Object 1: Catalog
-      offsets.push(byteLength);
-      pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-      // Object 2: Pages
-      offsets.push(byteLength);
-      pushStr("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-
-      // Object 3: A4 Page (595.28 x 841.89 pt)
-      offsets.push(byteLength);
-      pushStr(
-        "3 0 obj\n" +
-        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] " +
-        "/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\n" +
-        "endobj\n"
-      );
-
-      // Object 4: JPEG Image XObject
-      offsets.push(byteLength);
-      pushStr(
-        `4 0 obj\n` +
-        `<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} ` +
-        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\n` +
-        `stream\n`
-      );
-      pushBytes(jpegBytes);
-      pushStr("\nendstream\nendobj\n");
-
-      // Object 5: Page drawing content stream
-      const contentStream = "q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n";
-      offsets.push(byteLength);
-      pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
-
-      // XRef table
-      const xrefOffset = byteLength;
-      pushStr(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
-      for (let i = 1; i < offsets.length; i++) {
-        pushStr(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
-      }
-
-      pushStr(
-        `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\n` +
-        `startxref\n${xrefOffset}\n%%EOF\n`
-      );
-
-      const pdfBytes = new Uint8Array(byteLength);
-      let cursor = 0;
-      for (const p of parts) {
-        pdfBytes.set(p, cursor);
-        cursor += p.length;
-      }
-      return pdfBytes;
-    }
-
-    // 3. Tải file PDF chuẩn khổ A4 (.pdf) với font tiếng Việt sắc nét & hình vẽ độ phân giải cao
-    function exportGeometryAsPDF() {
-      try {
-        const snapshot = captureGeometrySnapshot();
-        if (!snapshot) {
-          logConsole("Chưa có hình vẽ để xuất file PDF.", "warn");
-          return;
-        }
-
-        const { promptText, title, description, dimension, vertices } = getExportContextData();
-
-        // Dựng trang giấy A4 độ phân giải cao (150 DPI: 1240 x 1754 px)
-        const pageW = 1240;
-        const pageH = 1754;
-        const margin = 84;
-        const contentW = pageW - margin * 2;
-
-        const pdfCanvas = document.createElement("canvas");
-        pdfCanvas.width = pageW;
-        pdfCanvas.height = pageH;
-        const ctx = pdfCanvas.getContext("2d");
-
-        // Nền giấy trắng tinh
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, pageW, pageH);
-
-        // Thanh tiêu đề đầu trang
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(0, 0, pageW, 118);
-        ctx.fillStyle = "#38bdf8";
-        ctx.fillRect(0, 114, pageW, 4);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = 'bold 34px "Times New Roman", Times, "Tinos", serif';
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        const headerTitle = title.length > 54 ? title.slice(0, 52) + "…" : title;
-        ctx.fillText(headerTitle, margin, 52);
-
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = '500 20px "Times New Roman", Times, "Tinos", serif';
-        ctx.fillText(`Mô hình Hình học ${dimension}  •  Xuất ngày ${new Date().toLocaleString("vi-VN")}`, margin, 90);
-
-        let y = 160;
-
-        // Phần 1: Đề bài toán hình học
-        if (promptText) {
-          ctx.fillStyle = "#0f172a";
-          ctx.font = 'bold 25px "Times New Roman", Times, "Tinos", serif';
-          ctx.textBaseline = "top";
-          ctx.fillText("1. Đề bài toán hình học", margin, y);
-          y += 38;
-
-          ctx.font = '400 22px "Times New Roman", Times, "Tinos", serif';
-          const promptLines = wrapCanvasLines(ctx, promptText, contentW - 36).slice(0, 8);
-          const boxH = promptLines.length * 32 + 28;
-          drawRoundedRectPath(ctx, margin, y, contentW, boxH, 12);
-          ctx.fillStyle = "#f8fafc";
-          ctx.fill();
-          ctx.strokeStyle = "#cbd5e1";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          ctx.fillStyle = "#1e293b";
-          promptLines.forEach((line, idx) => {
-            ctx.fillText(line, margin + 18, y + 14 + idx * 32);
-          });
-          y += boxH + 28;
-        }
-
-        // Phần 2: Hình vẽ minh họa 3D/2D
-        let secNum = promptText ? 2 : 1;
-        ctx.fillStyle = "#0f172a";
-        ctx.font = 'bold 25px "Times New Roman", Times, "Tinos", serif';
-        ctx.textBaseline = "top";
-        ctx.fillText(`${secNum}. Hình vẽ minh họa (${dimension})`, margin, y);
-        y += 38;
-        secNum++;
-
-        const remainingForBottom = (description ? 130 : 0) + (vertices.length > 0 ? 220 : 0) + 90;
-        const maxImgH = Math.max(460, Math.min(820, pageH - y - remainingForBottom));
-        const imgRatio = snapshot.width / Math.max(1, snapshot.height);
-        let drawW = contentW;
-        let drawH = Math.round(drawW / imgRatio);
-        if (drawH > maxImgH) {
-          drawH = maxImgH;
-          drawW = Math.round(drawH * imgRatio);
-        }
-        const drawX = Math.round(margin + (contentW - drawW) / 2);
-
-        // Khung bo góc cho hình vẽ
-        ctx.save();
-        drawRoundedRectPath(ctx, drawX, y, drawW, drawH, 14);
-        ctx.clip();
-        ctx.drawImage(snapshot.canvas, drawX, y, drawW, drawH);
-        ctx.restore();
-
-        drawRoundedRectPath(ctx, drawX, y, drawW, drawH, 14);
-        ctx.strokeStyle = "#94a3b8";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        y += drawH + 30;
-
-        // Phần 3: Mô tả thiết lập tọa độ
-        if (description && y < pageH - 180) {
-          ctx.fillStyle = "#0f172a";
-          ctx.font = 'bold 24px "Times New Roman", Times, "Tinos", serif';
-          ctx.fillText(`${secNum}. Thiết lập tọa độ & kích thước`, margin, y);
-          y += 34;
-          secNum++;
-
-          ctx.fillStyle = "#334155";
-          ctx.font = '400 21px "Times New Roman", Times, "Tinos", serif';
-          const descLines = wrapCanvasLines(ctx, description, contentW).slice(0, 4);
-          descLines.forEach((line, idx) => {
-            ctx.fillText(line, margin, y + idx * 30);
-          });
-          y += descLines.length * 30 + 24;
-        }
-
-        // Phần 4: Lưới tọa độ các đỉnh (gọn gàng, tự chia cột)
-        if (vertices.length > 0 && y < pageH - 110) {
-          ctx.fillStyle = "#0f172a";
-          ctx.font = 'bold 24px "Times New Roman", Times, "Tinos", serif';
-          ctx.fillText(`${secNum}. Tọa độ các đỉnh`, margin, y);
-          y += 36;
-
-          const cols = vertices.length > 8 ? 4 : Math.min(3, Math.max(1, vertices.length));
-          const gap = 14;
-          const cellW = Math.floor((contentW - gap * (cols - 1)) / cols);
-          const cellH = 44;
-
-          vertices.forEach((v, idx) => {
-            const col = idx % cols;
-            const row = Math.floor(idx / cols);
-            const cx = margin + col * (cellW + gap);
-            const cy = y + row * (cellH + 10);
-            if (cy + cellH > pageH - 54) return;
-
-            drawRoundedRectPath(ctx, cx, cy, cellW, cellH, 8);
-            ctx.fillStyle = "#f1f5f9";
-            ctx.fill();
-            ctx.strokeStyle = "#cbd5e1";
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            const coordStr = dimension === "2D"
-              ? `${v.id}(${v.x}, ${v.y})`
-              : `${v.id}(${v.x}, ${v.y}, ${v.z ?? 0})`;
-            ctx.fillStyle = "#0f172a";
-            ctx.font = '600 20px "Times New Roman", Times, "Tinos", serif';
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(coordStr, cx + cellW / 2, cy + cellH / 2);
-          });
-        }
-
-        // Chân trang
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = '400 17px "Times New Roman", Times, "Tinos", serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "bottom";
-        ctx.fillText("Vẽ Hình Học Toán Học AI 3D — Tài liệu xuất tự động chuẩn khổ A4", pageW / 2, pageH - 26);
-
-        const jpegDataUrl = pdfCanvas.toDataURL("image/jpeg", 0.94);
-        const jpegBytes = dataUrlToUint8Array(jpegDataUrl);
-        const pdfBytes = buildSinglePagePdfFromJpeg(jpegBytes, pageW, pageH);
-
-        const filename = `${buildExportFileBaseName()}.pdf`;
-        triggerBlobDownload(new Blob([pdfBytes], { type: "application/pdf" }), filename);
-        logConsole(`Đã tải file PDF (.pdf): ${filename}`);
-      } catch (err) {
-        logConsole(`Lỗi khi xuất file PDF: ${err.message}`, "error");
       }
     }
   </script>

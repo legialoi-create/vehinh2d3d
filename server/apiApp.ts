@@ -247,6 +247,7 @@ Quy tắc tính toán tọa độ & NGUYÊN TẮC TỐI THƯỢNG — CHỈ TRÌ
 `;
 
 export function handleHealthCheck(_req: ApiRequestLike, res: ApiResponseLike): void {
+  res.setHeader?.("Cache-Control", "no-store");
   sendJson(res, 200, {
     ok: true,
     runtime: process.env.VERCEL ? "vercel-serverless" : "node-express",
@@ -345,6 +346,7 @@ export async function handleGetGeminiModels(req: ApiRequestLike, res: ApiRespons
 }
 
 export async function handleGenerateGeometry(req: ApiRequestLike, res: ApiResponseLike): Promise<void> {
+  res.setHeader?.("Cache-Control", "no-store");
   if (req.method && req.method !== "POST") {
     sendJson(res, 405, { error: "Phương thức không được hỗ trợ. Vui lòng dùng POST." });
     return;
