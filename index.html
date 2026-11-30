@@ -8088,7 +8088,7 @@
         return false;
       }
 
-      const newId = String(rawNewId || "").trim();
+      const newId = String(rawNewId || "").trim().toUpperCase();
       if (!oldId || !newId) {
         setStatus("Hãy chọn điểm và nhập tên mới hợp lệ.", true);
         return false;
@@ -8275,6 +8275,14 @@
       };
       if (btnTkRenameVertex) btnTkRenameVertex.addEventListener("click", handleRenameSubmit);
       if (tkRenameTo) {
+        tkRenameTo.addEventListener("input", () => {
+          const upper = tkRenameTo.value.toUpperCase();
+          if (tkRenameTo.value !== upper) {
+            const pos = tkRenameTo.selectionStart;
+            tkRenameTo.value = upper;
+            if (typeof pos === "number") tkRenameTo.setSelectionRange(pos, pos);
+          }
+        });
         tkRenameTo.addEventListener("keydown", (e) => {
           if (e.key === "Enter") {
             e.preventDefault();
@@ -8303,7 +8311,7 @@
         const geo = ensureCurrentGeometryExists();
         const fromId = document.getElementById("tkMidFrom")?.value;
         const toId = document.getElementById("tkMidTo")?.value;
-        const rawName = (document.getElementById("tkMidName")?.value || "").trim() || "M";
+        const rawName = ((document.getElementById("tkMidName")?.value || "").trim() || "M").toUpperCase();
         if (!fromId || !toId || fromId === toId) {
           logConsole("Hãy chọn 2 điểm khác nhau để lấy trung điểm.", "warn");
           return;
@@ -8330,7 +8338,7 @@
       // Thêm Điểm theo tọa độ (x, y, z)
       document.getElementById("btnTkAddPoint")?.addEventListener("click", () => {
         const geo = ensureCurrentGeometryExists();
-        const rawName = (document.getElementById("tkPtName")?.value || "").trim() || "P";
+        const rawName = ((document.getElementById("tkPtName")?.value || "").trim() || "P").toUpperCase();
         const x = parseFloat(document.getElementById("tkPtX")?.value || "0") || 0;
         const y = parseFloat(document.getElementById("tkPtY")?.value || "0") || 0;
         const z = geo.dimension === "2D" ? 0 : (parseFloat(document.getElementById("tkPtZ")?.value || "0") || 0);
